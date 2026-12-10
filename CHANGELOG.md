@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.1](https://github.com/capawesome-team/cordova-live-update/compare/v0.2.0...v0.2.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **android:** use one device ID per installation ([#16](https://github.com/capawesome-team/cordova-live-update/issues/16)) ([c84b04e](https://github.com/capawesome-team/cordova-live-update/commit/c84b04e4eefcf25f08e7b450feb58172d4f7058c))
+* **ios:** use a random device ID per installation ([#14](https://github.com/capawesome-team/cordova-live-update/issues/14)) ([c72fda6](https://github.com/capawesome-team/cordova-live-update/commit/c72fda6ebc669213ee5d8dd8488411cf539937ca))
+
 ## [0.2.0](https://github.com/capawesome-team/cordova-live-update/compare/v0.1.2...v0.2.0) (2026-11-24)
 
 
