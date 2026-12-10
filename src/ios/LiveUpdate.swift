@@ -50,6 +50,9 @@ import UIKit
         self.schemeHandler = schemeHandler
         super.init()
 
+        // ALWAYS read the device ID before the version check, because the version check stores the version that marks a known installation
+        self.httpClient.setDeviceId(getDeviceId())
+
         // Check version and reset config (and the next bundle) if the native
         // app version changed. This must run before promoting the next bundle
         // below so that a stale, now-incompatible bundle is not activated.
@@ -61,9 +64,6 @@ import UIKit
         if let nextBundleId = preferences.getNextBundleId(), hasBundleById(nextBundleId) {
             schemeHandler.activeBundleDir = buildBundleURLFor(bundleId: nextBundleId)
         }
-
-        // Set the device ID on the HTTP client (after any potential config reset)
-        self.httpClient.setDeviceId(getDeviceId())
 
         _ = Self.interruptedDownloadsDeleted
 
@@ -663,8 +663,25 @@ import UIKit
     }
 
     private func getDeviceId() -> String {
-        let deviceId = UIDevice.current.identifierForVendor?.uuidString ?? ""
-        return deviceId.lowercased()
+        if let deviceId = preferences.getDeviceId() {
+            return deviceId
+        }
+        // Before the first unlock after a restart, stored values and `identifierForVendor` cannot be read
+        guard UIDevice.current.identifierForVendor != nil else {
+            return ""
+        }
+        let deviceId = getLegacyDeviceId() ?? UUID().uuidString.lowercased()
+        preferences.setDeviceId(deviceId)
+        return deviceId
+    }
+
+    /// - Returns: The device ID of an installation that ran the plugin before it stored one, or `nil` for a new installation.
+    private func getLegacyDeviceId() -> String? {
+        // The plugin stores the version of the app at its first start, so the value marks a known installation
+        guard preferences.getLastVersionCode() != nil else {
+            return nil
+        }
+        return UIDevice.current.identifierForVendor?.uuidString.lowercased()
     }
 
     /// - Returns: The next bundle ID or `nil` if the default bundle will be used.

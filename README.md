@@ -994,9 +994,9 @@ Remove all listeners for this plugin.
 
 #### GetDeviceIdResult
 
-| Prop           | Type                | Description                                                                                                                                                                                                                                                                    | Since |
-| -------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----- |
-| **`deviceId`** | <code>string</code> | The unique identifier of the device. On iOS, [`identifierForVendor`](https://developer.apple.com/documentation/uikit/uidevice/1620059-identifierforvendor) is used. The value of this property is the same for apps that come from the same vendor running on the same device. | 0.1.0 |
+| Prop           | Type                | Description                                                                                                                                                                                                                                                           | Since |
+| -------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| **`deviceId`** | <code>string</code> | The unique identifier of the device. On iOS, a random UUID is generated once per installation and stored by the plugin. The value changes when the app is reinstalled. An installation that already used an older version of the plugin keeps its previous device ID. | 0.1.0 |
 
 
 #### IsSyncingResult
