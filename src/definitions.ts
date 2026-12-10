@@ -561,8 +561,8 @@ export interface GetDeviceIdResult {
   /**
    * The unique identifier of the device.
    *
-   * On iOS, a random UUID is generated once per installation and stored by the plugin.
-   * The value changes when the app is reinstalled.
+   * A random UUID is generated once per installation and stored by the plugin.
+   * The value is shared across all app IDs and changes when the app is reinstalled or its data is cleared.
    * An installation that already used an older version of the plugin keeps its previous device ID.
    *
    * @since 0.1.0
