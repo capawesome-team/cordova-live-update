@@ -14,14 +14,12 @@ public class LiveUpdatePlugin: CDVPlugin, CDVPluginSchemeHandler {
     private let eventDownloadBundleProgress = "downloadBundleProgress"
     private let eventNextBundleSet = "nextBundleSet"
 
-    private static let errorAppIdMissing = "appId must be configured."
     private static let errorBundleIdMissing = "bundleId must be provided."
     private static let errorCustomIdMissing = "customId must be provided."
     private static let errorUrlMissing = "url must be provided."
     private static let errorListenerIdMissing = "listenerId must be provided."
     private static let errorPluginNotInitialized = "LiveUpdate plugin failed to initialize."
 
-    private var config: LiveUpdateConfig?
     private var implementation: LiveUpdate?
     private var schemeHandler: LiveUpdateSchemeHandler?
 
@@ -38,7 +36,6 @@ public class LiveUpdatePlugin: CDVPlugin, CDVPluginSchemeHandler {
         let cfg = loadConfig()
         let handler = LiveUpdateSchemeHandler()
         let impl = LiveUpdate(config: cfg, plugin: self, schemeHandler: handler)
-        self.config = cfg
         self.schemeHandler = handler
         self.implementation = impl
         impl.handleLoad()
@@ -161,12 +158,8 @@ public class LiveUpdatePlugin: CDVPlugin, CDVPluginSchemeHandler {
 
     @objc(downloadLatestBundle:)
     func downloadLatestBundle(_ command: CDVInvokedUrlCommand) {
-        guard let impl = implementation, let cfg = config else {
+        guard let impl = implementation else {
             reject(command, message: Self.errorPluginNotInitialized)
-            return
-        }
-        guard let appId = cfg.appId, !appId.isEmpty else {
-            reject(command, message: Self.errorAppIdMissing)
             return
         }
         let options = optionsDict(from: command)
@@ -182,12 +175,8 @@ public class LiveUpdatePlugin: CDVPlugin, CDVPluginSchemeHandler {
 
     @objc(fetchChannels:)
     func fetchChannels(_ command: CDVInvokedUrlCommand) {
-        guard let impl = implementation, let cfg = config else {
+        guard let impl = implementation else {
             reject(command, message: Self.errorPluginNotInitialized)
-            return
-        }
-        guard let appId = cfg.appId, !appId.isEmpty else {
-            reject(command, message: Self.errorAppIdMissing)
             return
         }
         let options = optionsDict(from: command)
@@ -203,12 +192,8 @@ public class LiveUpdatePlugin: CDVPlugin, CDVPluginSchemeHandler {
 
     @objc(fetchLatestBundle:)
     func fetchLatestBundle(_ command: CDVInvokedUrlCommand) {
-        guard let impl = implementation, let cfg = config else {
+        guard let impl = implementation else {
             reject(command, message: Self.errorPluginNotInitialized)
-            return
-        }
-        guard let appId = cfg.appId, !appId.isEmpty else {
-            reject(command, message: Self.errorAppIdMissing)
             return
         }
         let options = optionsDict(from: command)
@@ -371,12 +356,8 @@ public class LiveUpdatePlugin: CDVPlugin, CDVPluginSchemeHandler {
 
     @objc(sync:)
     func sync(_ command: CDVInvokedUrlCommand) {
-        guard let impl = implementation, let cfg = config else {
+        guard let impl = implementation else {
             reject(command, message: Self.errorPluginNotInitialized)
-            return
-        }
-        guard let appId = cfg.appId, !appId.isEmpty else {
-            reject(command, message: Self.errorAppIdMissing)
             return
         }
         let options = optionsDict(from: command)

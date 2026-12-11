@@ -11,7 +11,7 @@ public class FetchLatestBundleOptions {
     private final String channel;
 
     public FetchLatestBundleOptions(@NonNull JSONObject options) throws JSONException {
-        this.channel = options.optString("channel", null);
+        this.channel = options.isNull("channel") ? null : options.optString("channel", null);
     }
 
     public FetchLatestBundleOptions(@Nullable String channel) {

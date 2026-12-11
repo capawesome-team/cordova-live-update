@@ -11,7 +11,7 @@ public class SyncOptions {
     private final String channel;
 
     public SyncOptions(@NonNull JSONObject options) throws JSONException {
-        this.channel = options.optString("channel", null);
+        this.channel = options.isNull("channel") ? null : options.optString("channel", null);
     }
 
     public SyncOptions(@Nullable String channel) {

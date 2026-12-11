@@ -120,7 +120,8 @@ import UIKit
         if let query = options.getQuery() {
             parameters["query"] = query
         }
-        var urlComponents = URLComponents(string: "https://\(config.serverDomain)/v1/apps/\(getAppId() ?? "")/channels")!
+        let appId = try requireAppId()
+        var urlComponents = URLComponents(string: "https://\(config.serverDomain)/v1/apps/\(appId)/channels")!
         if !parameters.isEmpty {
             urlComponents.queryItems = parameters.map { URLQueryItem(name: $0.key, value: $0.value) }
         }
