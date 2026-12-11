@@ -489,7 +489,7 @@ public class LiveUpdate {
                         if (bundleId != null) {
                             setNextBundleById(bundleId);
                         }
-                        syncCallback.success(new SyncResult(bundleId));
+                        syncCallback.success(new SyncResult(result.getCustomProperties(), bundleId));
                     } catch (Exception e) {
                         syncCallback.error(e);
                     }

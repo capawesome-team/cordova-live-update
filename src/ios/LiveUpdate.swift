@@ -287,7 +287,7 @@ import UIKit
         if let bundleId = result.bundleId {
             setNextBundleById(bundleId)
         }
-        return LiveUpdateSyncResult(nextBundleId: result.bundleId)
+        return LiveUpdateSyncResult(customProperties: result.customProperties, nextBundleId: result.bundleId)
     }
 
     // MARK: - Private helpers

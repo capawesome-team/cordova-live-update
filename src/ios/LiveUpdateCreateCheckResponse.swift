@@ -20,6 +20,8 @@ struct LiveUpdateCreateCheckResponse {
     private static let maximumRetryAfterSeconds: Int64 = 24 * 60 * 60
 
     let bundle: Bundle?
+    /// The name of the channel that the server resolved. A forced channel wins over the requested one.
+    let channelName: String?
     /// The reason as the server sent it, only set if the check was skipped.
     let reason: String?
     let result: LiveUpdateCheckResult?
@@ -27,7 +29,7 @@ struct LiveUpdateCreateCheckResponse {
 
     /// An answer without an update and without a wait.
     static func createWithoutUpdate() -> LiveUpdateCreateCheckResponse {
-        return LiveUpdateCreateCheckResponse(bundle: nil, reason: nil, result: nil, retryAfterMs: nil)
+        return LiveUpdateCreateCheckResponse(bundle: nil, channelName: nil, reason: nil, result: nil, retryAfterMs: nil)
     }
 
     /// - Throws: `LiveUpdateError.requestFailed` for every status other than 200, 429 and 503.
@@ -36,7 +38,8 @@ struct LiveUpdateCreateCheckResponse {
         case 200:
             return parseBody(body)
         case 429, 503:
-            return LiveUpdateCreateCheckResponse(bundle: nil, reason: nil, result: nil, retryAfterMs: parseRetryAfterMs(retryAfter))
+            return LiveUpdateCreateCheckResponse(bundle: nil, channelName: nil, reason: nil, result: nil,
+                                                 retryAfterMs: parseRetryAfterMs(retryAfter))
         default:
             throw LiveUpdateError.requestFailed(message: "The check failed with status \(statusCode).")
         }
@@ -54,16 +57,19 @@ struct LiveUpdateCreateCheckResponse {
         guard let object = parseJsonObject(body) else {
             return createWithoutUpdate()
         }
+        let channelName = getNonEmptyString(object["channelName"])
         switch getNonEmptyString(object["result"]).flatMap(LiveUpdateCheckResult.init(rawValue:)) {
         case .available:
             guard let bundle = parseBundle(object["bundle"]) else {
                 return createWithoutUpdate()
             }
-            return LiveUpdateCreateCheckResponse(bundle: bundle, reason: nil, result: .available, retryAfterMs: nil)
+            return LiveUpdateCreateCheckResponse(bundle: bundle, channelName: channelName, reason: nil, result: .available, retryAfterMs: nil)
         case .skipped:
-            return LiveUpdateCreateCheckResponse(bundle: nil, reason: getNonEmptyString(object["reason"]), result: .skipped, retryAfterMs: nil)
+            return LiveUpdateCreateCheckResponse(bundle: nil, channelName: channelName, reason: getNonEmptyString(object["reason"]),
+                                                 result: .skipped, retryAfterMs: nil)
         case .upToDate:
-            return LiveUpdateCreateCheckResponse(bundle: parseBundle(object["bundle"]), reason: nil, result: .upToDate, retryAfterMs: nil)
+            return LiveUpdateCreateCheckResponse(bundle: parseBundle(object["bundle"]), channelName: channelName, reason: nil,
+                                                 result: .upToDate, retryAfterMs: nil)
         case nil:
             return createWithoutUpdate()
         }

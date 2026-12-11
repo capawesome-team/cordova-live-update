@@ -18,6 +18,9 @@ public class FetchLatestBundleResult implements Result {
     private final String bundleId;
 
     @Nullable
+    private final String channel;
+
+    @Nullable
     private final String checksum;
 
     @Nullable
@@ -34,6 +37,7 @@ public class FetchLatestBundleResult implements Result {
         CreateCheckResponseBundle selfHostedBundle = bundle == null || bundle.getUrl() == null ? null : bundle;
         this.artifactType = selfHostedBundle == null ? null : selfHostedBundle.getArtifactType();
         this.bundleId = bundle == null ? null : bundle.getId();
+        this.channel = response.getChannelName();
         this.checksum = selfHostedBundle == null ? null : selfHostedBundle.getChecksum();
         this.customProperties = bundle == null ? null : bundle.getCustomProperties();
         this.downloadUrl = selfHostedBundle == null ? null : selfHostedBundle.getUrl();
@@ -47,6 +51,9 @@ public class FetchLatestBundleResult implements Result {
             result.put("artifactType", artifactType.getValue());
         }
         result.put("bundleId", bundleId == null ? JSONObject.NULL : bundleId);
+        if (channel != null) {
+            result.put("channel", channel);
+        }
         if (checksum != null) {
             result.put("checksum", checksum);
         }
