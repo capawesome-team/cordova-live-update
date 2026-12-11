@@ -9,6 +9,7 @@ import io.capawesome.cordova.plugins.liveupdate.classes.events.DownloadBundlePro
 import io.capawesome.cordova.plugins.liveupdate.classes.events.NextBundleSetEvent;
 import io.capawesome.cordova.plugins.liveupdate.classes.options.DeleteBundleOptions;
 import io.capawesome.cordova.plugins.liveupdate.classes.options.DownloadBundleOptions;
+import io.capawesome.cordova.plugins.liveupdate.classes.options.DownloadLatestBundleOptions;
 import io.capawesome.cordova.plugins.liveupdate.classes.options.FetchChannelsOptions;
 import io.capawesome.cordova.plugins.liveupdate.classes.options.FetchLatestBundleOptions;
 import io.capawesome.cordova.plugins.liveupdate.classes.options.SetChannelOptions;
@@ -170,6 +171,9 @@ public class LiveUpdatePlugin extends CordovaPlugin {
                 case "downloadBundle":
                     executeDownloadBundle(args, callbackContext);
                     return true;
+                case "downloadLatestBundle":
+                    executeDownloadLatestBundle(args, callbackContext);
+                    return true;
                 case "fetchChannels":
                     executeFetchChannels(args, callbackContext);
                     return true;
@@ -293,6 +297,18 @@ public class LiveUpdatePlugin extends CordovaPlugin {
             new DownloadBundleOptions(artifactType, bundleId, checksum, signature, url),
             emptyCallback(callbackContext)
         );
+    }
+
+    private void executeDownloadLatestBundle(JSONArray args, CallbackContext callbackContext) throws JSONException {
+        if (config.getAppId() == null || config.getAppId().isEmpty()) {
+            callbackContext.error(ERROR_APP_ID_MISSING);
+            return;
+        }
+        JSONObject options = args.optJSONObject(0);
+        if (options == null) {
+            options = new JSONObject();
+        }
+        implementation.downloadLatestBundle(new DownloadLatestBundleOptions(options), nonEmptyCallback(callbackContext));
     }
 
     private void executeFetchChannels(JSONArray args, CallbackContext callbackContext) throws JSONException {

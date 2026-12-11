@@ -118,6 +118,8 @@
                      target-dir="src/io/capawesome/cordova/plugins/liveupdate/classes/options"/>
         <source-file src="src/android/io/capawesome/cordova/plugins/liveupdate/classes/options/DownloadBundleOptions.java"
                      target-dir="src/io/capawesome/cordova/plugins/liveupdate/classes/options"/>
+        <source-file src="src/android/io/capawesome/cordova/plugins/liveupdate/classes/options/DownloadLatestBundleOptions.java"
+                     target-dir="src/io/capawesome/cordova/plugins/liveupdate/classes/options"/>
         <source-file src="src/android/io/capawesome/cordova/plugins/liveupdate/classes/options/FetchChannelsOptions.java"
                      target-dir="src/io/capawesome/cordova/plugins/liveupdate/classes/options"/>
         <source-file src="src/android/io/capawesome/cordova/plugins/liveupdate/classes/options/FetchLatestBundleOptions.java"
@@ -135,6 +137,8 @@
 
         <!-- classes/results/ -->
         <source-file src="src/android/io/capawesome/cordova/plugins/liveupdate/classes/results/ChannelResult.java"
+                     target-dir="src/io/capawesome/cordova/plugins/liveupdate/classes/results"/>
+        <source-file src="src/android/io/capawesome/cordova/plugins/liveupdate/classes/results/DownloadLatestBundleResult.java"
                      target-dir="src/io/capawesome/cordova/plugins/liveupdate/classes/results"/>
         <source-file src="src/android/io/capawesome/cordova/plugins/liveupdate/classes/results/FetchChannelsResult.java"
                      target-dir="src/io/capawesome/cordova/plugins/liveupdate/classes/results"/>
@@ -253,6 +257,8 @@
         <source-file src="src/ios/LiveUpdateDeleteBundleOptions.swift"/>
         <source-file src="src/ios/LiveUpdateDownloadBundleOptions.swift"/>
         <source-file src="src/ios/LiveUpdateDownloadBundleProgressEvent.swift"/>
+        <source-file src="src/ios/LiveUpdateDownloadLatestBundleOptions.swift"/>
+        <source-file src="src/ios/LiveUpdateDownloadLatestBundleResult.swift"/>
         <source-file src="src/ios/LiveUpdateError.swift"/>
         <source-file src="src/ios/LiveUpdateFailure.swift"/>
         <source-file src="src/ios/LiveUpdateFailureReason.swift"/>

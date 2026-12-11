@@ -27,7 +27,8 @@ import Foundation
         self.bundleId = bundle.id
         self.checksum = bundle.checksum
         self.signature = bundle.signature
-        self.url = bundle.url
+        // The parser keeps only a bundle with `url` or `legacyUrl`.
+        self.url = bundle.url ?? bundle.legacyUrl ?? ""
         self.urlTemplate = bundle.urlTemplate
     }
 

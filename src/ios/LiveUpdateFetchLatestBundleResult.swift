@@ -10,12 +10,13 @@ import Foundation
 
     init(_ response: LiveUpdateCreateCheckResponse) {
         let bundle = response.bundle
-        self.artifactType = bundle?.artifactType
+        let selfHostedBundle = bundle?.url == nil ? nil : bundle
+        self.artifactType = selfHostedBundle?.artifactType
         self.bundleId = bundle?.id
-        self.checksum = bundle?.checksum
+        self.checksum = selfHostedBundle?.checksum
         self.customProperties = bundle?.customProperties
-        self.downloadUrl = bundle?.url
-        self.signature = bundle?.signature
+        self.downloadUrl = selfHostedBundle?.url
+        self.signature = selfHostedBundle?.signature
     }
 
     public func toJSObject() -> [String: Any] {

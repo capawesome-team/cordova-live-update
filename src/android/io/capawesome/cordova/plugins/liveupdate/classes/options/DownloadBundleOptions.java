@@ -50,7 +50,7 @@ public class DownloadBundleOptions {
         this.bundleId = bundle.getId();
         this.checksum = bundle.getChecksum();
         this.signature = bundle.getSignature();
-        this.url = bundle.getUrl();
+        this.url = bundle.getUrl() == null ? bundle.getLegacyUrl() : bundle.getUrl();
         this.urlTemplate = bundle.getUrlTemplate();
     }
 

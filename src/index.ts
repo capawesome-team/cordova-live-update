@@ -3,6 +3,8 @@
 import type {
   DeleteBundleOptions,
   DownloadBundleOptions,
+  DownloadLatestBundleOptions,
+  DownloadLatestBundleResult,
   FetchChannelsOptions,
   FetchChannelsResult,
   FetchLatestBundleOptions,
@@ -43,6 +45,8 @@ const LiveUpdate: LiveUpdatePlugin = {
     exec('deleteBundle', [options]),
   downloadBundle: (options: DownloadBundleOptions) =>
     exec('downloadBundle', [options]),
+  downloadLatestBundle: (options?: DownloadLatestBundleOptions) =>
+    exec<DownloadLatestBundleResult>('downloadLatestBundle', [options ?? {}]),
   fetchChannels: (options?: FetchChannelsOptions) =>
     exec<FetchChannelsResult>('fetchChannels', [options ?? {}]),
   fetchLatestBundle: (options?: FetchLatestBundleOptions) =>
