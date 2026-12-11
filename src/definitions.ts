@@ -31,11 +31,36 @@ export interface LiveUpdatePlugin {
    */
   deleteBundle(options: DeleteBundleOptions): Promise<void>;
   /**
-   * Download a bundle.
+   * Download a bundle from a URL.
+   *
+   * Use this method if you pass the address of the bundle yourself, for example
+   * for a self-hosted bundle. To download the latest bundle of a channel,
+   * use `downloadLatestBundle(...)`.
    *
    * @since 0.1.0
    */
   downloadBundle(options: DownloadBundleOptions): Promise<void>;
+  /**
+   * Download the latest bundle using the [Capawesome Cloud](https://capawesome.io/cloud/)
+   * without setting it as the next bundle.
+   *
+   * The plugin checks for the latest bundle, downloads it and verifies it.
+   * Call `setNextBundle(...)` with the returned bundle identifier to use the bundle.
+   * A bundle that is already on the device is not downloaded again.
+   * The method then returns its identifier.
+   *
+   * **Attention**: If `AUTO_DELETE_BUNDLES` is enabled, call `setNextBundle(...)` before
+   * the next `ready()` call. Otherwise the downloaded bundle is deleted as unused.
+   *
+   * Only one sync or download of the latest bundle can run at a time.
+   * A second call fails. This includes the sync that the `background`
+   * auto update strategy starts.
+   *
+   * @since 0.3.0
+   */
+  downloadLatestBundle(
+    options?: DownloadLatestBundleOptions,
+  ): Promise<DownloadLatestBundleResult>;
   /**
    * Fetch channels from [Capawesome Cloud](https://capawesome.io/cloud/).
    *
@@ -83,8 +108,9 @@ export interface LiveUpdatePlugin {
    *    `capawesome_live_update_default_channel` in `strings.xml` on Android)
    * 3. The `DEFAULT_CHANNEL` preference in `config.xml`
    *
-   * **Note**: The `channel` parameter of `sync()` takes the highest priority
-   * but is not persisted and therefore not returned by this method.
+   * **Note**: The `channel` option of `sync()`, `fetchLatestBundle()` and
+   * `downloadLatestBundle()` takes the highest priority but is not persisted
+   * and therefore not returned by this method.
    *
    * @since 0.1.0
    */
@@ -124,7 +150,7 @@ export interface LiveUpdatePlugin {
    */
   getDeviceId(): Promise<GetDeviceIdResult>;
   /**
-   * Check whether a sync operation is currently in progress.
+   * Check whether a sync or a download of the latest bundle is currently in progress.
    *
    * @since 0.1.0
    */
@@ -331,6 +357,42 @@ export interface DownloadBundleOptions {
 }
 
 /**
+ * @since 0.3.0
+ */
+export interface DownloadLatestBundleOptions {
+  /**
+   * The name of the channel where the latest bundle is downloaded from.
+   *
+   * @since 0.3.0
+   */
+  channel?: string;
+}
+
+/**
+ * @since 0.3.0
+ */
+export interface DownloadLatestBundleResult {
+  /**
+   * The unique identifier of the latest bundle.
+   *
+   * On Capawesome Cloud, this is the ID of the app build artifact.
+   *
+   * If `null`, there is no new bundle to use. This is the case if no bundle
+   * is available, the latest bundle is blocked or the app already runs it.
+   *
+   * @since 0.3.0
+   */
+  bundleId: string | null;
+  /**
+   * Custom properties that are associated with the latest bundle.
+   *
+   * @since 0.3.0
+   * @example { "key": "value" }
+   */
+  customProperties?: { [key: string]: string };
+}
+
+/**
  * @since 0.1.0
  */
 export interface FetchChannelsOptions {
@@ -403,7 +465,9 @@ export interface FetchLatestBundleOptions {
  */
 export interface FetchLatestBundleResult {
   /**
-   * The artifact type of the bundle.
+   * The artifact type of the latest bundle.
+   *
+   * Only set if the bundle is self-hosted.
    *
    * @since 0.1.0
    */
@@ -419,10 +483,10 @@ export interface FetchLatestBundleResult {
    */
   bundleId: string | null;
   /**
-   * The checksum of the latest bundle if the bundle is self-hosted.
+   * The checksum of the latest bundle.
+   * Pass it to the `downloadBundle(...)` method to verify the integrity of the bundle.
    *
-   * If the bundle is hosted on Capawesome Cloud, the checksum will be
-   * returned as response header when downloading the bundle.
+   * Only set if the bundle is self-hosted and has a checksum.
    *
    * @since 0.1.0
    */
@@ -438,14 +502,17 @@ export interface FetchLatestBundleResult {
    * The URL of the latest bundle to download.
    * Pass this URL to the `downloadBundle(...)` method to download the bundle.
    *
+   * Only set if the bundle is self-hosted. To download a bundle that is hosted
+   * on Capawesome Cloud, use the `downloadLatestBundle(...)` method.
+   *
    * @since 0.1.0
    */
   downloadUrl?: string;
   /**
-   * The signature of the latest bundle if the bundle is self-hosted.
+   * The signature of the latest bundle.
+   * Pass it to the `downloadBundle(...)` method to verify the signature of the bundle.
    *
-   * If the bundle is hosted on Capawesome Cloud, the signature will be
-   * returned as response header when downloading the bundle.
+   * Only set if the bundle is self-hosted and has a signature.
    *
    * @since 0.1.0
    */
@@ -576,7 +643,7 @@ export interface GetDeviceIdResult {
  */
 export interface IsSyncingResult {
   /**
-   * Whether a sync operation is currently in progress.
+   * Whether a sync or a download of the latest bundle is currently in progress.
    *
    * @since 0.1.0
    */

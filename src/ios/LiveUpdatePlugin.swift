@@ -159,6 +159,27 @@ public class LiveUpdatePlugin: CDVPlugin, CDVPluginSchemeHandler {
         }
     }
 
+    @objc(downloadLatestBundle:)
+    func downloadLatestBundle(_ command: CDVInvokedUrlCommand) {
+        guard let impl = implementation, let cfg = config else {
+            reject(command, message: Self.errorPluginNotInitialized)
+            return
+        }
+        guard let appId = cfg.appId, !appId.isEmpty else {
+            reject(command, message: Self.errorAppIdMissing)
+            return
+        }
+        let options = optionsDict(from: command)
+        Task {
+            do {
+                let result = try await impl.downloadLatestBundle(LiveUpdateDownloadLatestBundleOptions(options))
+                resolve(command, data: result.toJSObject())
+            } catch {
+                reject(command, error: error)
+            }
+        }
+    }
+
     @objc(fetchChannels:)
     func fetchChannels(_ command: CDVInvokedUrlCommand) {
         guard let impl = implementation, let cfg = config else {

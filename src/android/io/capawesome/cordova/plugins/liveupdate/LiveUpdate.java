@@ -23,6 +23,7 @@ import io.capawesome.cordova.plugins.liveupdate.classes.events.DownloadBundlePro
 import io.capawesome.cordova.plugins.liveupdate.classes.events.NextBundleSetEvent;
 import io.capawesome.cordova.plugins.liveupdate.classes.options.DeleteBundleOptions;
 import io.capawesome.cordova.plugins.liveupdate.classes.options.DownloadBundleOptions;
+import io.capawesome.cordova.plugins.liveupdate.classes.options.DownloadLatestBundleOptions;
 import io.capawesome.cordova.plugins.liveupdate.classes.options.FetchChannelsOptions;
 import io.capawesome.cordova.plugins.liveupdate.classes.options.FetchLatestBundleOptions;
 import io.capawesome.cordova.plugins.liveupdate.classes.options.SetChannelOptions;
@@ -31,6 +32,7 @@ import io.capawesome.cordova.plugins.liveupdate.classes.options.SetCustomIdOptio
 import io.capawesome.cordova.plugins.liveupdate.classes.options.SetNextBundleOptions;
 import io.capawesome.cordova.plugins.liveupdate.classes.options.SyncOptions;
 import io.capawesome.cordova.plugins.liveupdate.classes.results.ChannelResult;
+import io.capawesome.cordova.plugins.liveupdate.classes.results.DownloadLatestBundleResult;
 import io.capawesome.cordova.plugins.liveupdate.classes.results.FetchChannelsResult;
 import io.capawesome.cordova.plugins.liveupdate.classes.results.FetchLatestBundleResult;
 import io.capawesome.cordova.plugins.liveupdate.classes.results.GetBlockedBundlesResult;
@@ -211,6 +213,20 @@ public class LiveUpdate {
             return;
         }
         downloadBundleAndRecordFailure(options, callback);
+    }
+
+    public void downloadLatestBundle(
+        @NonNull DownloadLatestBundleOptions options,
+        @NonNull NonEmptyCallback<DownloadLatestBundleResult> callback
+    ) {
+        if (syncInProgress) {
+            Exception exception = new Exception(LiveUpdatePlugin.ERROR_SYNC_IN_PROGRESS);
+            callback.error(exception);
+            return;
+        }
+        syncInProgress = true;
+
+        fetchCheckAndDownloadLatestBundle(new FetchLatestBundleOptions(options.getChannel()), finishSyncOnCompletion(callback));
     }
 
     public void fetchChannels(@NonNull FetchChannelsOptions options, @NonNull NonEmptyCallback<FetchChannelsResult> callback) {
@@ -463,14 +479,17 @@ public class LiveUpdate {
         syncInProgress = true;
 
         NonEmptyCallback<Result> syncCallback = finishSyncOnCompletion(callback);
-        FetchLatestBundleOptions fetchLatestBundleOptions = new FetchLatestBundleOptions(options.getChannel());
-        fetchCheck(
-            fetchLatestBundleOptions,
-            new NonEmptyCallback<CreateCheckResponse>() {
+        fetchCheckAndDownloadLatestBundle(
+            new FetchLatestBundleOptions(options.getChannel()),
+            new NonEmptyCallback<DownloadLatestBundleResult>() {
                 @Override
-                public void success(@NonNull CreateCheckResponse response) {
+                public void success(@NonNull DownloadLatestBundleResult result) {
                     try {
-                        handleSyncCheckResponse(response, syncCallback);
+                        String bundleId = result.getBundleId();
+                        if (bundleId != null) {
+                            setNextBundleById(bundleId);
+                        }
+                        syncCallback.success(new SyncResult(bundleId));
                     } catch (Exception e) {
                         syncCallback.error(e);
                     }
@@ -646,30 +665,6 @@ public class LiveUpdate {
         HttpUrl.Builder urlBuilder = HttpUrl.parse(baseUrl).newBuilder();
         urlBuilder.addQueryParameter("href", href);
         return urlBuilder.build().toString();
-    }
-
-    /**
-     * Sets the next bundle once the download completed.
-     */
-    @NonNull
-    private EmptyCallback buildSyncDownloadCallback(@NonNull CreateCheckResponseBundle bundle, @NonNull NonEmptyCallback<Result> callback) {
-        return new EmptyCallback() {
-            @Override
-            public void success() {
-                try {
-                    setNextBundleById(bundle.getId());
-                    SyncResult syncResult = new SyncResult(bundle.getId());
-                    callback.success(syncResult);
-                } catch (Exception e) {
-                    callback.error(e);
-                }
-            }
-
-            @Override
-            public void error(@NonNull Exception exception) {
-                callback.error(exception);
-            }
-        };
     }
 
     private void copyCurrentBundleFile(@NonNull String sourceHref, @NonNull File destination) throws IOException {
@@ -1131,11 +1126,35 @@ public class LiveUpdate {
         }
     }
 
+    private void fetchCheckAndDownloadLatestBundle(
+        @NonNull FetchLatestBundleOptions options,
+        @NonNull NonEmptyCallback<DownloadLatestBundleResult> callback
+    ) {
+        fetchCheck(
+            options,
+            new NonEmptyCallback<CreateCheckResponse>() {
+                @Override
+                public void success(@NonNull CreateCheckResponse response) {
+                    try {
+                        handleDownloadLatestBundleCheckResponse(response, callback);
+                    } catch (Exception e) {
+                        callback.error(e);
+                    }
+                }
+
+                @Override
+                public void error(@NonNull Exception exception) {
+                    callback.error(exception);
+                }
+            }
+        );
+    }
+
     @NonNull
-    private NonEmptyCallback<Result> finishSyncOnCompletion(@NonNull NonEmptyCallback<Result> callback) {
-        return new NonEmptyCallback<Result>() {
+    private <T> NonEmptyCallback<T> finishSyncOnCompletion(@NonNull NonEmptyCallback<T> callback) {
+        return new NonEmptyCallback<T>() {
             @Override
-            public void success(@NonNull Result result) {
+            public void success(@NonNull T result) {
                 syncInProgress = false;
                 callback.success(result);
             }
@@ -1290,6 +1309,45 @@ public class LiveUpdate {
         return getPackageInfo().versionName;
     }
 
+    private void handleDownloadLatestBundleCheckResponse(
+        @NonNull CreateCheckResponse response,
+        @NonNull NonEmptyCallback<DownloadLatestBundleResult> callback
+    ) {
+        CreateCheckResponseBundle bundle = response.getBundle();
+        if (response.getResult() != CheckResult.AVAILABLE || bundle == null) {
+            callback.success(new DownloadLatestBundleResult());
+            return;
+        }
+        String latestBundleId = bundle.getId();
+        if (isBlockedBundleId(latestBundleId)) {
+            Log.w(LiveUpdatePlugin.TAG, "Bundle is blocked and will not be downloaded.");
+            callback.success(new DownloadLatestBundleResult());
+            return;
+        }
+        if (hasBundleById(latestBundleId)) {
+            if (latestBundleId.equals(getCurrentBundleId())) {
+                callback.success(new DownloadLatestBundleResult());
+                return;
+            }
+            callback.success(new DownloadLatestBundleResult(bundle));
+            return;
+        }
+        downloadBundleAndRecordFailure(
+            new DownloadBundleOptions(bundle),
+            new EmptyCallback() {
+                @Override
+                public void success() {
+                    callback.success(new DownloadLatestBundleResult(bundle));
+                }
+
+                @Override
+                public void error(@NonNull Exception exception) {
+                    callback.error(exception);
+                }
+            }
+        );
+    }
+
     private void handleDownloadResponse(
         @NonNull Response response,
         @NonNull ResponseBodyHandler bodyHandler,
@@ -1324,30 +1382,6 @@ public class LiveUpdate {
         } else {
             callback.error(new IOException(exception.getMessage()));
         }
-    }
-
-    private void handleSyncCheckResponse(@NonNull CreateCheckResponse response, @NonNull NonEmptyCallback<Result> callback) {
-        CreateCheckResponseBundle bundle = response.getBundle();
-        if (response.getResult() != CheckResult.AVAILABLE || bundle == null) {
-            callback.success(new SyncResult(null));
-            return;
-        }
-        String latestBundleId = bundle.getId();
-        if (isBlockedBundleId(latestBundleId)) {
-            Log.w(LiveUpdatePlugin.TAG, "Bundle is blocked and will not be downloaded.");
-            callback.success(new SyncResult(null));
-            return;
-        }
-        if (hasBundleById(latestBundleId)) {
-            if (latestBundleId.equals(getCurrentBundleId())) {
-                callback.success(new SyncResult(null));
-                return;
-            }
-            setNextBundleById(latestBundleId);
-            callback.success(new SyncResult(latestBundleId));
-            return;
-        }
-        downloadBundleAndRecordFailure(new DownloadBundleOptions(bundle), buildSyncDownloadCallback(bundle, callback));
     }
 
     private boolean hasBundleById(@NonNull String bundleId) {

@@ -197,6 +197,13 @@ const downloadBundle = async () => {
   await LiveUpdate.downloadBundle({ url: 'https://example.com/1.0.0.zip', bundleId: '1.0.0' });
 };
 
+const downloadLatestBundle = async () => {
+  const result = await LiveUpdate.downloadLatestBundle({
+    channel: 'production-5',
+  });
+  return result.bundleId;
+};
+
 const fetchChannels = async () => {
   const result = await LiveUpdate.fetchChannels();
   return result.channels;
@@ -306,6 +313,7 @@ const isNewBundleAvailable = async () => {
 * [`clearBlockedBundles()`](#clearblockedbundles)
 * [`deleteBundle(...)`](#deletebundle)
 * [`downloadBundle(...)`](#downloadbundle)
+* [`downloadLatestBundle(...)`](#downloadlatestbundle)
 * [`fetchChannels(...)`](#fetchchannels)
 * [`fetchLatestBundle(...)`](#fetchlatestbundle)
 * [`getBlockedBundles()`](#getblockedbundles)
@@ -383,7 +391,11 @@ Delete a bundle from the app.
 downloadBundle(options: DownloadBundleOptions) => any
 ```
 
-Download a bundle.
+Download a bundle from a URL.
+
+Use this method if you pass the address of the bundle yourself, for example
+for a self-hosted bundle. To download the latest bundle of a channel,
+use `downloadLatestBundle(...)`.
 
 | Param         | Type                                                                    |
 | ------------- | ----------------------------------------------------------------------- |
@@ -392,6 +404,38 @@ Download a bundle.
 **Returns:** <code>any</code>
 
 **Since:** 0.1.0
+
+--------------------
+
+
+### downloadLatestBundle(...)
+
+```typescript
+downloadLatestBundle(options?: DownloadLatestBundleOptions | undefined) => any
+```
+
+Download the latest bundle using the [Capawesome Cloud](https://capawesome.io/cloud/)
+without setting it as the next bundle.
+
+The plugin checks for the latest bundle, downloads it and verifies it.
+Call `setNextBundle(...)` with the returned bundle identifier to use the bundle.
+A bundle that is already on the device is not downloaded again.
+The method then returns its identifier.
+
+**Attention**: If `AUTO_DELETE_BUNDLES` is enabled, call `setNextBundle(...)` before
+the next `ready()` call. Otherwise the downloaded bundle is deleted as unused.
+
+Only one sync or download of the latest bundle can run at a time.
+A second call fails. This includes the sync that the `background`
+auto update strategy starts.
+
+| Param         | Type                                                                                |
+| ------------- | ----------------------------------------------------------------------------------- |
+| **`options`** | <code><a href="#downloadlatestbundleoptions">DownloadLatestBundleOptions</a></code> |
+
+**Returns:** <code>any</code>
+
+**Since:** 0.3.0
 
 --------------------
 
@@ -489,8 +533,9 @@ The channel is resolved in the following order (highest priority first):
    `capawesome_live_update_default_channel` in `strings.xml` on Android)
 3. The `DEFAULT_CHANNEL` preference in `config.xml`
 
-**Note**: The `channel` parameter of `sync()` takes the highest priority
-but is not persisted and therefore not returned by this method.
+**Note**: The `channel` option of `sync()`, `fetchLatestBundle()` and
+`downloadLatestBundle()` takes the highest priority but is not persisted
+and therefore not returned by this method.
 
 **Returns:** <code>any</code>
 
@@ -584,7 +629,7 @@ Get the unique device identifier.
 isSyncing() => any
 ```
 
-Check whether a sync operation is currently in progress.
+Check whether a sync or a download of the latest bundle is currently in progress.
 
 **Returns:** <code>any</code>
 
@@ -899,6 +944,21 @@ Remove all listeners for this plugin.
 | **`url`**          | <code>string</code>              | The URL of the bundle to download. For the `zip` artifact type, the URL must point to a ZIP file. For the `manifest` artifact type, the URL serves as the base URL to download the individual files. For example, if the URL is `https://example.com/download`, the plugin will download the file with the href `index.html` from `https://example.com/download?href=index.html`. To **verify the integrity** of the file, the server should return a `X-Checksum` header with the SHA-256 hash in hex format. To **verify the signature** of the file, the server should return a `X-Signature` header with the signed SHA-256 hash in base64 format. |                    | 0.1.0 |
 
 
+#### DownloadLatestBundleOptions
+
+| Prop          | Type                | Description                                                         | Since |
+| ------------- | ------------------- | ------------------------------------------------------------------- | ----- |
+| **`channel`** | <code>string</code> | The name of the channel where the latest bundle is downloaded from. | 0.3.0 |
+
+
+#### DownloadLatestBundleResult
+
+| Prop                   | Type                                    | Description                                                                                                                                                                                                                                               | Since |
+| ---------------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| **`bundleId`**         | <code>string \| null</code>             | The unique identifier of the latest bundle. On Capawesome Cloud, this is the ID of the app build artifact. If `null`, there is no new bundle to use. This is the case if no bundle is available, the latest bundle is blocked or the app already runs it. | 0.3.0 |
+| **`customProperties`** | <code>{ [key: string]: string; }</code> | Custom properties that are associated with the latest bundle.                                                                                                                                                                                             | 0.3.0 |
+
+
 #### FetchChannelsOptions
 
 | Prop         | Type                | Description                               | Default         | Since |
@@ -932,14 +992,14 @@ Remove all listeners for this plugin.
 
 #### FetchLatestBundleResult
 
-| Prop                   | Type                                    | Description                                                                                                                                                                                  | Since |
-| ---------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| **`artifactType`**     | <code>'manifest' \| 'zip'</code>        | The artifact type of the bundle.                                                                                                                                                             | 0.1.0 |
-| **`bundleId`**         | <code>string \| null</code>             | The unique identifier of the latest bundle. On Capawesome Cloud, this is the ID of the app build artifact. If `null`, no bundle is available.                                                | 0.1.0 |
-| **`checksum`**         | <code>string</code>                     | The checksum of the latest bundle if the bundle is self-hosted. If the bundle is hosted on Capawesome Cloud, the checksum will be returned as response header when downloading the bundle.   | 0.1.0 |
-| **`customProperties`** | <code>{ [key: string]: string; }</code> | Custom properties that are associated with the latest bundle.                                                                                                                                | 0.1.0 |
-| **`downloadUrl`**      | <code>string</code>                     | The URL of the latest bundle to download. Pass this URL to the `downloadBundle(...)` method to download the bundle.                                                                          | 0.1.0 |
-| **`signature`**        | <code>string</code>                     | The signature of the latest bundle if the bundle is self-hosted. If the bundle is hosted on Capawesome Cloud, the signature will be returned as response header when downloading the bundle. | 0.1.0 |
+| Prop                   | Type                                    | Description                                                                                                                                                                                                                                                     | Since |
+| ---------------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| **`artifactType`**     | <code>'manifest' \| 'zip'</code>        | The artifact type of the latest bundle. Only set if the bundle is self-hosted.                                                                                                                                                                                  | 0.1.0 |
+| **`bundleId`**         | <code>string \| null</code>             | The unique identifier of the latest bundle. On Capawesome Cloud, this is the ID of the app build artifact. If `null`, no bundle is available.                                                                                                                   | 0.1.0 |
+| **`checksum`**         | <code>string</code>                     | The checksum of the latest bundle. Pass it to the `downloadBundle(...)` method to verify the integrity of the bundle. Only set if the bundle is self-hosted and has a checksum.                                                                                 | 0.1.0 |
+| **`customProperties`** | <code>{ [key: string]: string; }</code> | Custom properties that are associated with the latest bundle.                                                                                                                                                                                                   | 0.1.0 |
+| **`downloadUrl`**      | <code>string</code>                     | The URL of the latest bundle to download. Pass this URL to the `downloadBundle(...)` method to download the bundle. Only set if the bundle is self-hosted. To download a bundle that is hosted on Capawesome Cloud, use the `downloadLatestBundle(...)` method. | 0.1.0 |
+| **`signature`**        | <code>string</code>                     | The signature of the latest bundle. Pass it to the `downloadBundle(...)` method to verify the signature of the bundle. Only set if the bundle is self-hosted and has a signature.                                                                               | 0.1.0 |
 
 
 #### GetBlockedBundlesResult
@@ -1001,9 +1061,9 @@ Remove all listeners for this plugin.
 
 #### IsSyncingResult
 
-| Prop          | Type                 | Description                                        | Since |
-| ------------- | -------------------- | -------------------------------------------------- | ----- |
-| **`syncing`** | <code>boolean</code> | Whether a sync operation is currently in progress. | 0.1.0 |
+| Prop          | Type                 | Description                                                                 | Since |
+| ------------- | -------------------- | --------------------------------------------------------------------------- | ----- |
+| **`syncing`** | <code>boolean</code> | Whether a sync or a download of the latest bundle is currently in progress. | 0.1.0 |
 
 
 #### GetNextBundleResult

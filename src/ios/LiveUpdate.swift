@@ -99,6 +99,16 @@ import UIKit
         try await downloadBundleAndRecordFailure(options)
     }
 
+    @objc public func downloadLatestBundle(_ options: LiveUpdateDownloadLatestBundleOptions) async throws -> LiveUpdateDownloadLatestBundleResult {
+        if syncInProgress {
+            throw LiveUpdateError.syncInProgress
+        }
+        syncInProgress = true
+        defer { syncInProgress = false }
+
+        return try await fetchCheckAndDownloadLatestBundle(LiveUpdateFetchLatestBundleOptions(channel: options.getChannel()))
+    }
+
     @objc public func fetchChannels(_ options: LiveUpdateFetchChannelsOptions) async throws -> LiveUpdateFetchChannelsResult {
         var parameters = [String: String]()
         if let limit = options.getLimit() {
@@ -273,8 +283,11 @@ import UIKit
         syncInProgress = true
         defer { syncInProgress = false }
 
-        let response = try await fetchCheck(LiveUpdateFetchLatestBundleOptions(channel: options.getChannel()))
-        return try await handleSyncCheckResponse(response)
+        let result = try await fetchCheckAndDownloadLatestBundle(LiveUpdateFetchLatestBundleOptions(channel: options.getChannel()))
+        if let bundleId = result.bundleId {
+            setNextBundleById(bundleId)
+        }
+        return LiveUpdateSyncResult(nextBundleId: result.bundleId)
     }
 
     // MARK: - Private helpers
@@ -602,6 +615,11 @@ import UIKit
         return checkResponse
     }
 
+    private func fetchCheckAndDownloadLatestBundle(_ options: LiveUpdateFetchLatestBundleOptions) async throws -> LiveUpdateDownloadLatestBundleResult {
+        let response = try await fetchCheck(options)
+        return try await handleDownloadLatestBundleCheckResponse(response)
+    }
+
     private func getDownloadedBundleIds() -> [String] {
         let url = libraryDirectoryUrl.appendingPathComponent(bundlesDirectory)
         do {
@@ -708,31 +726,29 @@ import UIKit
         return Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
     }
 
+    private func handleDownloadLatestBundleCheckResponse(_ response: LiveUpdateCreateCheckResponse) async throws -> LiveUpdateDownloadLatestBundleResult {
+        guard response.result == .available, let bundle = response.bundle else {
+            return LiveUpdateDownloadLatestBundleResult(bundle: nil)
+        }
+        if isBlockedBundleId(bundle.id) {
+            NSLog("%@", "[\(LiveUpdatePlugin.tag)] Bundle is blocked and will not be downloaded.")
+            return LiveUpdateDownloadLatestBundleResult(bundle: nil)
+        }
+        if hasBundleById(bundle.id) {
+            if bundle.id == getCurrentBundleId() {
+                return LiveUpdateDownloadLatestBundleResult(bundle: nil)
+            }
+            return LiveUpdateDownloadLatestBundleResult(bundle: bundle)
+        }
+        try await downloadBundleAndRecordFailure(LiveUpdateDownloadBundleOptions(bundle: bundle))
+        return LiveUpdateDownloadLatestBundleResult(bundle: bundle)
+    }
+
     private func handleRequestFailure(_ error: Error) throws -> Never {
         if let urlError = error as? URLError, urlError.code == .timedOut {
             throw LiveUpdateError.requestFailed(message: LiveUpdatePlugin.errorHttpTimeout)
         }
         throw LiveUpdateError.requestFailed(message: error.localizedDescription)
-    }
-
-    private func handleSyncCheckResponse(_ response: LiveUpdateCreateCheckResponse) async throws -> LiveUpdateSyncResult {
-        guard response.result == .available, let bundle = response.bundle else {
-            return LiveUpdateSyncResult(nextBundleId: nil)
-        }
-        if isBlockedBundleId(bundle.id) {
-            NSLog("%@", "[\(LiveUpdatePlugin.tag)] Bundle is blocked and will not be downloaded.")
-            return LiveUpdateSyncResult(nextBundleId: nil)
-        }
-        if hasBundleById(bundle.id) {
-            if bundle.id == getCurrentBundleId() {
-                return LiveUpdateSyncResult(nextBundleId: nil)
-            }
-            setNextBundleById(bundle.id)
-            return LiveUpdateSyncResult(nextBundleId: bundle.id)
-        }
-        try await downloadBundleAndRecordFailure(LiveUpdateDownloadBundleOptions(bundle: bundle))
-        setNextBundleById(bundle.id)
-        return LiveUpdateSyncResult(nextBundleId: bundle.id)
     }
 
     private func hasBundleById(_ bundleId: String) -> Bool {
