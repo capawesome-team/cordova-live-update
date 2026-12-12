@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.3.0](https://github.com/capawesome-team/cordova-live-update/compare/v0.2.1...v0.3.0) (2026-12-12)
+
+
+### ⚠ BREAKING CHANGES
+
+* A rejected call now gives an `Error` object instead of a string. Use `error.message` where your app used the rejected value as a string, and `error.code` to check for a known error.
+* `fetchLatestBundle()` no longer returns `artifactType`, `checksum`, `downloadUrl` and `signature` for bundles hosted on Capawesome Cloud. To download such a bundle, call `downloadLatestBundle()` instead of `downloadBundle()`.
+
+### Features
+
+* add `downloadLatestBundle` ([#17](https://github.com/capawesome-team/cordova-live-update/issues/17)) ([eb0be42](https://github.com/capawesome-team/cordova-live-update/commit/eb0be423e46efbcaccdf11cb92a33e532e1c0dca))
+* add error codes ([#21](https://github.com/capawesome-team/cordova-live-update/issues/21)) ([a2e054d](https://github.com/capawesome-team/cordova-live-update/commit/a2e054d270614bf10d48eff982c54dcf45ffe842))
+* return `customProperties` from `sync` and `channel` from `fetchLatestBundle` ([#19](https://github.com/capawesome-team/cordova-live-update/issues/19)) ([f3556a9](https://github.com/capawesome-team/cordova-live-update/commit/f3556a95315b1f7ac17ebe0c3cb4f42ee7253b3a))
+
+
+### Bug Fixes
+
+* use the app ID from `setConfig` and ignore a `null` channel ([#20](https://github.com/capawesome-team/cordova-live-update/issues/20)) ([fb7adc0](https://github.com/capawesome-team/cordova-live-update/commit/fb7adc0a93963847fc47d799856b989e927094d2))
+
 ## [0.2.1](https://github.com/capawesome-team/cordova-live-update/compare/v0.2.0...v0.2.1) (2026-12-10)
 
 
