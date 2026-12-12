@@ -11,6 +11,8 @@ import android.util.Base64;
 import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import io.capawesome.cordova.plugins.liveupdate.classes.CustomException;
+import io.capawesome.cordova.plugins.liveupdate.classes.CustomExceptions;
 import io.capawesome.cordova.plugins.liveupdate.classes.Manifest;
 import io.capawesome.cordova.plugins.liveupdate.classes.ManifestItem;
 import io.capawesome.cordova.plugins.liveupdate.classes.UpdateFailure;
@@ -196,8 +198,7 @@ public class LiveUpdate {
         String bundleId = options.getBundleId();
 
         if (!hasBundleById(bundleId)) {
-            Exception exception = new Exception(LiveUpdatePlugin.ERROR_BUNDLE_NOT_FOUND);
-            callback.error(exception);
+            callback.error(CustomExceptions.BUNDLE_NOT_FOUND);
             return;
         }
         deleteBundleById(bundleId);
@@ -208,8 +209,7 @@ public class LiveUpdate {
     public void downloadBundle(@NonNull DownloadBundleOptions options, @NonNull EmptyCallback callback) {
         // Check if the bundle already exists
         if (hasBundleById(options.getBundleId())) {
-            Exception exception = new Exception(LiveUpdatePlugin.ERROR_BUNDLE_EXISTS);
-            callback.error(exception);
+            callback.error(CustomExceptions.BUNDLE_ALREADY_EXISTS);
             return;
         }
         downloadBundleAndRecordFailure(options, callback);
@@ -220,8 +220,7 @@ public class LiveUpdate {
         @NonNull NonEmptyCallback<DownloadLatestBundleResult> callback
     ) {
         if (syncInProgress) {
-            Exception exception = new Exception(LiveUpdatePlugin.ERROR_SYNC_IN_PROGRESS);
-            callback.error(exception);
+            callback.error(CustomExceptions.SYNC_IN_PROGRESS);
             return;
         }
         syncInProgress = true;
@@ -268,8 +267,10 @@ public class LiveUpdate {
                             } else if (response.code() == 401) {
                                 callback.error(new Exception("Unauthorized. Channel Discovery may not be enabled for this app."));
                             } else {
-                                callback.error(new Exception(responseBodyString));
+                                callback.error(CustomExceptions.requestFailed(responseBodyString));
                             }
+                        } catch (IOException e) {
+                            handleRequestFailure(e, callback);
                         } catch (Exception e) {
                             callback.error(e);
                         }
@@ -277,7 +278,7 @@ public class LiveUpdate {
 
                     @Override
                     public void error(@NonNull Exception exception) {
-                        callback.error(exception);
+                        handleRequestFailure(exception, callback);
                     }
                 }
             );
@@ -462,8 +463,7 @@ public class LiveUpdate {
             if (hasBundleById(bundleId)) {
                 setNextBundleById(bundleId);
             } else {
-                Exception exception = new Exception(LiveUpdatePlugin.ERROR_BUNDLE_NOT_FOUND);
-                callback.error(exception);
+                callback.error(CustomExceptions.BUNDLE_NOT_FOUND);
                 return;
             }
         }
@@ -472,8 +472,7 @@ public class LiveUpdate {
 
     public void sync(@NonNull SyncOptions options, @NonNull NonEmptyCallback<Result> callback) {
         if (syncInProgress) {
-            Exception exception = new Exception(LiveUpdatePlugin.ERROR_SYNC_IN_PROGRESS);
-            callback.error(exception);
+            callback.error(CustomExceptions.SYNC_IN_PROGRESS);
             return;
         }
         syncInProgress = true;
@@ -1014,7 +1013,6 @@ public class LiveUpdate {
             try {
                 latestManifest = loadManifest(latestManifestFile);
             } catch (IOException exception) {
-                // An IOException means a failed request, so a read error of the file must not pass on as one.
                 throw new Exception(LiveUpdatePlugin.ERROR_MANIFEST_INVALID);
             }
             if (latestManifest == null) {
@@ -1359,7 +1357,7 @@ public class LiveUpdate {
                 completionCallback.success();
             } else {
                 String errorMessage = response.body().string();
-                IOException exception = new IOException(LiveUpdatePlugin.ERROR_DOWNLOAD_FAILED);
+                CustomException exception = CustomExceptions.requestFailed(LiveUpdatePlugin.ERROR_DOWNLOAD_FAILED);
                 Log.e(LiveUpdatePlugin.TAG, errorMessage, exception);
                 completionCallback.error(exception);
             }
@@ -1371,16 +1369,16 @@ public class LiveUpdate {
     }
 
     /**
-     * Passes every failed request on as an IOException, so that a failed download is reported as such.
+     * Passes every failed request on with the code `REQUEST_FAILED`, so that a failed download is reported as such.
      */
     private void handleRequestFailure(@NonNull Exception exception, @NonNull Callback callback) {
         Log.e(LiveUpdatePlugin.TAG, exception.getMessage(), exception);
         if (exception instanceof SocketTimeoutException) {
-            callback.error(new IOException(LiveUpdatePlugin.ERROR_HTTP_TIMEOUT));
+            callback.error(CustomExceptions.requestFailed(LiveUpdatePlugin.ERROR_HTTP_TIMEOUT));
         } else if (exception.getMessage() == null) {
-            callback.error(new IOException(LiveUpdatePlugin.ERROR_UNKNOWN_ERROR));
+            callback.error(CustomExceptions.requestFailed(LiveUpdatePlugin.ERROR_UNKNOWN_ERROR));
         } else {
-            callback.error(new IOException(exception.getMessage()));
+            callback.error(CustomExceptions.requestFailed(exception.getMessage()));
         }
     }
 
@@ -1481,7 +1479,7 @@ public class LiveUpdate {
     }
 
     @NonNull
-    private CreateCheckResponse parseCheckResponse(@NonNull Response response) throws Exception {
+    private CreateCheckResponse parseCheckResponse(@NonNull Response response) throws CustomException, IOException {
         String body = response.body().string();
         Log.d(LiveUpdatePlugin.TAG, "Check response: " + response.code() + " " + body);
         CreateCheckResponse checkResponse = CreateCheckResponse.parse(response.code(), response.header("Retry-After"), body);

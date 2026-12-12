@@ -4,6 +4,8 @@ import static io.capawesome.cordova.plugins.liveupdate.classes.JsonFields.getNon
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import io.capawesome.cordova.plugins.liveupdate.classes.CustomException;
+import io.capawesome.cordova.plugins.liveupdate.classes.CustomExceptions;
 import io.capawesome.cordova.plugins.liveupdate.enums.CheckResult;
 import java.math.BigInteger;
 import org.json.JSONException;
@@ -74,10 +76,10 @@ public class CreateCheckResponse {
     }
 
     /**
-     * @throws Exception For every status other than 200, 429 and 503.
+     * @throws CustomException With the code `REQUEST_FAILED` for every status other than 200, 429 and 503.
      */
     @NonNull
-    public static CreateCheckResponse parse(int statusCode, @Nullable String retryAfter, @NonNull String body) throws Exception {
+    public static CreateCheckResponse parse(int statusCode, @Nullable String retryAfter, @NonNull String body) throws CustomException {
         if (statusCode == 429 || statusCode == 503) {
             CreateCheckResponse response = new CreateCheckResponse();
             response.retryAfterMs = parseRetryAfterMs(retryAfter);
@@ -86,7 +88,7 @@ public class CreateCheckResponse {
         if (statusCode == 200) {
             return parseBody(body);
         }
-        throw new Exception("The check failed with status " + statusCode + ".");
+        throw CustomExceptions.requestFailed("The check failed with status " + statusCode + ".");
     }
 
     @NonNull

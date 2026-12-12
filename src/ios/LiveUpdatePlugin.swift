@@ -481,15 +481,19 @@ public class LiveUpdatePlugin: CDVPlugin, CDVPluginSchemeHandler {
         commandDelegate.send(result, callbackId: command.callbackId)
     }
 
-    private func reject(_ command: CDVInvokedUrlCommand, message: String) {
-        let result = CDVPluginResult(status: .error, messageAs: message)
+    private func reject(_ command: CDVInvokedUrlCommand, message: String, code: String? = nil) {
+        var error: [String: String] = ["message": message]
+        if let code = code {
+            error["code"] = code
+        }
+        let result = CDVPluginResult(status: .error, messageAs: error)
         commandDelegate.send(result, callbackId: command.callbackId)
     }
 
     private func reject(_ command: CDVInvokedUrlCommand, error: Error) {
         let message = error.localizedDescription
         NSLog("%@", "[\(Self.tag)] \(message)")
-        reject(command, message: message)
+        reject(command, message: message, code: (error as? LiveUpdateError)?.code)
     }
 
     private func loadConfig() -> LiveUpdateConfig {

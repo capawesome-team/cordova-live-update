@@ -20,6 +20,21 @@ public enum LiveUpdateError: Error {
     case syncInProgress
     case unknown
     case urlMissing
+
+    var code: String? {
+        switch self {
+        case .bundleAlreadyExists:
+            return "BUNDLE_ALREADY_EXISTS"
+        case .bundleNotFound:
+            return "BUNDLE_NOT_FOUND"
+        case .requestFailed:
+            return "REQUEST_FAILED"
+        case .syncInProgress:
+            return "SYNC_IN_PROGRESS"
+        default:
+            return nil
+        }
+    }
 }
 
 extension LiveUpdateError: LocalizedError {

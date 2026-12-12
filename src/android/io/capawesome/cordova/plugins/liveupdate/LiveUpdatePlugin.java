@@ -5,6 +5,7 @@ import android.content.res.Resources;
 import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import io.capawesome.cordova.plugins.liveupdate.classes.CustomException;
 import io.capawesome.cordova.plugins.liveupdate.classes.events.DownloadBundleProgressEvent;
 import io.capawesome.cordova.plugins.liveupdate.classes.events.NextBundleSetEvent;
 import io.capawesome.cordova.plugins.liveupdate.classes.options.DeleteBundleOptions;
@@ -28,6 +29,7 @@ import io.capawesome.cordova.plugins.liveupdate.classes.results.IsSyncingResult;
 import io.capawesome.cordova.plugins.liveupdate.interfaces.EmptyCallback;
 import io.capawesome.cordova.plugins.liveupdate.interfaces.NonEmptyCallback;
 import io.capawesome.cordova.plugins.liveupdate.interfaces.Result;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -45,11 +47,9 @@ public class LiveUpdatePlugin extends CordovaPlugin {
     public static final String VERSION = "0.2.1"; // x-release-please-version
     public static final String SHARED_PREFERENCES_NAME = "CapawesomeLiveUpdate"; // DO NOT CHANGE
     public static final String ERROR_APP_ID_MISSING = "appId must be configured.";
-    public static final String ERROR_BUNDLE_EXISTS = "bundle already exists.";
     public static final String ERROR_BUNDLE_ID_MISSING = "bundleId must be provided.";
     public static final String ERROR_BUNDLE_INDEX_HTML_MISSING = "The bundle does not contain an index.html file.";
     public static final String ERROR_BUNDLE_MOVE_FAILED = "Bundle could not be moved.";
-    public static final String ERROR_BUNDLE_NOT_FOUND = "bundle not found.";
     public static final String ERROR_CHECKSUM_CALCULATION_FAILED = "Failed to calculate checksum.";
     public static final String ERROR_CHECKSUM_MISMATCH = "Checksum mismatch.";
     public static final String ERROR_CUSTOM_ID_MISSING = "customId must be provided.";
@@ -60,7 +60,6 @@ public class LiveUpdatePlugin extends CordovaPlugin {
     public static final String ERROR_SIGNATURE_VERIFICATION_FAILED = "Signature verification failed.";
     public static final String ERROR_PUBLIC_KEY_INVALID = "Invalid public key.";
     public static final String ERROR_SIGNATURE_MISSING = "Bundle does not contain a signature.";
-    public static final String ERROR_SYNC_IN_PROGRESS = "Sync is already in progress.";
     public static final String ERROR_UNKNOWN_ERROR = "An unknown error has occurred.";
     public static final String ERROR_PLUGIN_NOT_INITIALIZED = "LiveUpdate plugin failed to initialize.";
     public static final String ERROR_LISTENER_ID_MISSING = "listenerId must be provided.";
@@ -156,7 +155,7 @@ public class LiveUpdatePlugin extends CordovaPlugin {
     @Override
     public boolean execute(String action, JSONArray args, CallbackContext callbackContext) {
         if (implementation == null || config == null) {
-            callbackContext.error(ERROR_PLUGIN_NOT_INITIALIZED);
+            reject(callbackContext, new Exception(ERROR_PLUGIN_NOT_INITIALIZED));
             return true;
         }
         try {
@@ -268,7 +267,7 @@ public class LiveUpdatePlugin extends CordovaPlugin {
         JSONObject options = args.optJSONObject(0);
         String bundleId = options == null ? null : (options.isNull("bundleId") ? null : options.optString("bundleId", null));
         if (bundleId == null) {
-            callbackContext.error(ERROR_BUNDLE_ID_MISSING);
+            reject(callbackContext, new Exception(ERROR_BUNDLE_ID_MISSING));
             return;
         }
         implementation.deleteBundle(new DeleteBundleOptions(bundleId), emptyCallback(callbackContext));
@@ -277,20 +276,20 @@ public class LiveUpdatePlugin extends CordovaPlugin {
     private void executeDownloadBundle(JSONArray args, CallbackContext callbackContext) throws JSONException {
         JSONObject options = args.optJSONObject(0);
         if (options == null) {
-            callbackContext.error(ERROR_BUNDLE_ID_MISSING);
+            reject(callbackContext, new Exception(ERROR_BUNDLE_ID_MISSING));
             return;
         }
         String artifactType = options.optString("artifactType", "zip");
         String bundleId = options.isNull("bundleId") ? null : options.optString("bundleId", null);
         if (bundleId == null) {
-            callbackContext.error(ERROR_BUNDLE_ID_MISSING);
+            reject(callbackContext, new Exception(ERROR_BUNDLE_ID_MISSING));
             return;
         }
         String checksum = options.isNull("checksum") ? null : options.optString("checksum", null);
         String signature = options.isNull("signature") ? null : options.optString("signature", null);
         String url = options.isNull("url") ? null : options.optString("url", null);
         if (url == null) {
-            callbackContext.error(ERROR_URL_MISSING);
+            reject(callbackContext, new Exception(ERROR_URL_MISSING));
             return;
         }
         implementation.downloadBundle(
@@ -342,7 +341,7 @@ public class LiveUpdatePlugin extends CordovaPlugin {
         JSONObject options = args.optJSONObject(0);
         String customId = options == null || options.isNull("customId") ? null : options.optString("customId", null);
         if (customId == null) {
-            callbackContext.error(ERROR_CUSTOM_ID_MISSING);
+            reject(callbackContext, new Exception(ERROR_CUSTOM_ID_MISSING));
             return;
         }
         implementation.setCustomId(new SetCustomIdOptions(customId), emptyCallback(callbackContext));
@@ -368,7 +367,7 @@ public class LiveUpdatePlugin extends CordovaPlugin {
         String eventName = args.optString(0, null);
         String listenerId = args.optString(1, null);
         if (eventName == null || listenerId == null) {
-            callbackContext.error(ERROR_LISTENER_ID_MISSING);
+            reject(callbackContext, new Exception(ERROR_LISTENER_ID_MISSING));
             return;
         }
         listeners.put(listenerId, new ListenerRegistration(eventName, callbackContext));
@@ -382,7 +381,7 @@ public class LiveUpdatePlugin extends CordovaPlugin {
         JSONObject options = args.optJSONObject(0);
         String listenerId = options == null || options.isNull("listenerId") ? null : options.optString("listenerId", null);
         if (listenerId == null) {
-            callbackContext.error(ERROR_LISTENER_ID_MISSING);
+            reject(callbackContext, new Exception(ERROR_LISTENER_ID_MISSING));
             return;
         }
         ListenerRegistration entry = listeners.remove(listenerId);
@@ -459,13 +458,17 @@ public class LiveUpdatePlugin extends CordovaPlugin {
 
     private void reject(@NonNull CallbackContext callbackContext, @NonNull Exception exception) {
         String message = exception.getMessage();
-        if (exception instanceof java.net.SocketTimeoutException) {
-            message = ERROR_HTTP_TIMEOUT;
-        } else if (message == null) {
+        if (message == null) {
             message = ERROR_UNKNOWN_ERROR;
         }
         Log.e(TAG, message, exception);
-        callbackContext.error(message);
+        Map<String, String> error = new HashMap<>();
+        error.put("message", message);
+        String code = exception instanceof CustomException ? ((CustomException) exception).getCode() : null;
+        if (code != null) {
+            error.put("code", code);
+        }
+        callbackContext.error(new JSONObject(error));
     }
 
     private EmptyCallback emptyCallback(@NonNull CallbackContext callbackContext) {

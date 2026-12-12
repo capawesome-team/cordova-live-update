@@ -306,6 +306,35 @@ const isNewBundleAvailable = async () => {
 };
 ```
 
+### Error handling
+
+A rejected call gives an `Error` with a `message`. The `message` is meant for logs. It can differ between Android and iOS. Some errors also have a `code`. Your app can check it to handle the error:
+
+| Code                    | Methods                                                                                | Description                                                                                                                                                                                 |
+| ----------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BUNDLE_ALREADY_EXISTS` | `downloadBundle`                                                                       | A bundle with the given identifier already exists on the device.                                                                                                                            |
+| `BUNDLE_NOT_FOUND`      | `deleteBundle`, `setNextBundle`                                                        | No bundle with the given identifier exists on the device.                                                                                                                                   |
+| `REQUEST_FAILED`        | `downloadBundle`, `downloadLatestBundle`, `fetchChannels`, `fetchLatestBundle`, `sync` | A request to the server failed. For example, the device has no connection, the request timed out, the server answered with an error status or the download of a bundle failed.             |
+| `SYNC_IN_PROGRESS`      | `downloadLatestBundle`, `sync`                                                         | A sync or a download of the latest bundle is already in progress. This includes the sync that the `background` auto update strategy starts. Use `isSyncing()` to check this first.         |
+
+```javascript
+const trySync = async () => {
+  try {
+    const result = await LiveUpdate.sync();
+    return result.nextBundleId;
+  } catch (error) {
+    if (error.code === 'REQUEST_FAILED' || error.code === 'SYNC_IN_PROGRESS') {
+      console.log('The sync did not run. Try again later.');
+      return null;
+    } else {
+      throw error;
+    }
+  }
+};
+```
+
+In TypeScript, import the type with `import type { LiveUpdateError } from '@capawesome/cordova-live-update';`. The error in a `catch` block has the type `unknown`, so read the code with `(error as LiveUpdateError).code`.
+
 ## API
 
 <docgen-index>
@@ -374,6 +403,9 @@ deleteBundle(options: DeleteBundleOptions) => any
 
 Delete a bundle from the app.
 
+The call fails with the error code `BUNDLE_NOT_FOUND` if no bundle with the given identifier
+is on the device.
+
 | Param         | Type                                                                |
 | ------------- | ------------------------------------------------------------------- |
 | **`options`** | <code><a href="#deletebundleoptions">DeleteBundleOptions</a></code> |
@@ -396,6 +428,9 @@ Download a bundle from a URL.
 Use this method if you pass the address of the bundle yourself, for example
 for a self-hosted bundle. To download the latest bundle of a channel,
 use `downloadLatestBundle(...)`.
+
+The call fails with the error code `BUNDLE_ALREADY_EXISTS` if a bundle with the same identifier
+is already on the device. Use `getDownloadedBundles()` to check this first.
 
 | Param         | Type                                                                    |
 | ------------- | ----------------------------------------------------------------------- |
@@ -426,8 +461,8 @@ The method then returns its identifier.
 the next `ready()` call. Otherwise the downloaded bundle is deleted as unused.
 
 Only one sync or download of the latest bundle can run at a time.
-A second call fails. This includes the sync that the `background`
-auto update strategy starts.
+A second call fails with the error code `SYNC_IN_PROGRESS`. This includes
+the sync that the `background` auto update strategy starts.
 
 | Param         | Type                                                                                |
 | ------------- | ----------------------------------------------------------------------------------- |
@@ -833,6 +868,9 @@ Set the next bundle to use for the app.
 
 Call `reload()` or restart the app to apply the changes.
 
+The call fails with the error code `BUNDLE_NOT_FOUND` if no bundle with the given identifier
+is on the device.
+
 | Param         | Type                                                                  |
 | ------------- | --------------------------------------------------------------------- |
 | **`options`** | <code><a href="#setnextbundleoptions">SetNextBundleOptions</a></code> |
@@ -853,6 +891,10 @@ sync(options?: SyncOptions | undefined) => any
 Automatically download and set the latest bundle for the app using the [Capawesome Cloud](https://capawesome.io/cloud/).
 
 Call `reload()` or restart the app to apply the changes.
+
+Only one sync or download of the latest bundle can run at a time.
+A second call fails with the error code `SYNC_IN_PROGRESS`. This includes
+the sync that the `background` auto update strategy starts.
 
 | Param         | Type                                                |
 | ------------- | --------------------------------------------------- |

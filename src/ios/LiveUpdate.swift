@@ -134,6 +134,9 @@ import UIKit
             if case .sessionTaskFailed(let taskError) = error {
                 try handleRequestFailure(taskError)
             }
+            if case .responseValidationFailed = error {
+                throw LiveUpdateError.requestFailed(message: error.localizedDescription)
+            }
             throw error
         }
         let items = response.value ?? []

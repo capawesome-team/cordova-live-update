@@ -3,7 +3,7 @@ package io.capawesome.cordova.plugins.liveupdate.enums;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import io.capawesome.cordova.plugins.liveupdate.LiveUpdatePlugin;
-import java.io.IOException;
+import io.capawesome.cordova.plugins.liveupdate.classes.CustomExceptions;
 import net.lingala.zip4j.exception.ZipException;
 
 public enum FailureReason {
@@ -25,13 +25,11 @@ public enum FailureReason {
      */
     @Nullable
     public static FailureReason fromException(@NonNull Exception exception) {
-        // ALWAYS check this before IOException, because a ZipException is an IOException.
+        if (CustomExceptions.isRequestFailed(exception)) {
+            return DOWNLOAD_FAILED;
+        }
         if (exception instanceof ZipException) {
             return BUNDLE_INVALID;
-        }
-        // Every failed request of a download ends as an IOException.
-        if (exception instanceof IOException) {
-            return DOWNLOAD_FAILED;
         }
         String message = exception.getMessage();
         if (message == null) {
