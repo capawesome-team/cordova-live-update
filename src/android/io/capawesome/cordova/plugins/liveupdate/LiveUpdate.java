@@ -236,7 +236,7 @@ public class LiveUpdate {
                 .host(config.getServerDomain())
                 .addPathSegment("v1")
                 .addPathSegment("apps")
-                .addPathSegment(getAppId())
+                .addPathSegment(requireAppId())
                 .addPathSegment("channels");
             if (options.getLimit() != null) {
                 urlBuilder.addQueryParameter("limit", String.valueOf(options.getLimit()));

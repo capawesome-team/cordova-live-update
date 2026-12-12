@@ -300,10 +300,6 @@ public class LiveUpdatePlugin extends CordovaPlugin {
     }
 
     private void executeDownloadLatestBundle(JSONArray args, CallbackContext callbackContext) throws JSONException {
-        if (config.getAppId() == null || config.getAppId().isEmpty()) {
-            callbackContext.error(ERROR_APP_ID_MISSING);
-            return;
-        }
         JSONObject options = args.optJSONObject(0);
         if (options == null) {
             options = new JSONObject();
@@ -312,10 +308,6 @@ public class LiveUpdatePlugin extends CordovaPlugin {
     }
 
     private void executeFetchChannels(JSONArray args, CallbackContext callbackContext) throws JSONException {
-        if (config.getAppId() == null || config.getAppId().isEmpty()) {
-            callbackContext.error(ERROR_APP_ID_MISSING);
-            return;
-        }
         JSONObject options = args.optJSONObject(0);
         if (options == null) {
             options = new JSONObject();
@@ -324,10 +316,6 @@ public class LiveUpdatePlugin extends CordovaPlugin {
     }
 
     private void executeFetchLatestBundle(JSONArray args, CallbackContext callbackContext) throws JSONException {
-        if (config.getAppId() == null || config.getAppId().isEmpty()) {
-            callbackContext.error(ERROR_APP_ID_MISSING);
-            return;
-        }
         JSONObject options = args.optJSONObject(0);
         if (options == null) {
             options = new JSONObject();
@@ -369,10 +357,6 @@ public class LiveUpdatePlugin extends CordovaPlugin {
     }
 
     private void executeSync(JSONArray args, CallbackContext callbackContext) throws JSONException {
-        if (config.getAppId() == null || config.getAppId().isEmpty()) {
-            callbackContext.error(ERROR_APP_ID_MISSING);
-            return;
-        }
         JSONObject options = args.optJSONObject(0);
         if (options == null) {
             options = new JSONObject();
