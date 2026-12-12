@@ -27,6 +27,9 @@ export interface LiveUpdatePlugin {
   /**
    * Delete a bundle from the app.
    *
+   * The call fails with the error code `BUNDLE_NOT_FOUND` if no bundle with the given identifier
+   * is on the device.
+   *
    * @since 0.1.0
    */
   deleteBundle(options: DeleteBundleOptions): Promise<void>;
@@ -36,6 +39,9 @@ export interface LiveUpdatePlugin {
    * Use this method if you pass the address of the bundle yourself, for example
    * for a self-hosted bundle. To download the latest bundle of a channel,
    * use `downloadLatestBundle(...)`.
+   *
+   * The call fails with the error code `BUNDLE_ALREADY_EXISTS` if a bundle with the same identifier
+   * is already on the device. Use `getDownloadedBundles()` to check this first.
    *
    * @since 0.1.0
    */
@@ -53,8 +59,8 @@ export interface LiveUpdatePlugin {
    * the next `ready()` call. Otherwise the downloaded bundle is deleted as unused.
    *
    * Only one sync or download of the latest bundle can run at a time.
-   * A second call fails. This includes the sync that the `background`
-   * auto update strategy starts.
+   * A second call fails with the error code `SYNC_IN_PROGRESS`. This includes
+   * the sync that the `background` auto update strategy starts.
    *
    * @since 0.3.0
    */
@@ -243,6 +249,9 @@ export interface LiveUpdatePlugin {
    *
    * Call `reload()` or restart the app to apply the changes.
    *
+   * The call fails with the error code `BUNDLE_NOT_FOUND` if no bundle with the given identifier
+   * is on the device.
+   *
    * @since 0.1.0
    */
   setNextBundle(options: SetNextBundleOptions): Promise<void>;
@@ -250,6 +259,10 @@ export interface LiveUpdatePlugin {
    * Automatically download and set the latest bundle for the app using the [Capawesome Cloud](https://capawesome.io/cloud/).
    *
    * Call `reload()` or restart the app to apply the changes.
+   *
+   * Only one sync or download of the latest bundle can run at a time.
+   * A second call fails with the error code `SYNC_IN_PROGRESS`. This includes
+   * the sync that the `background` auto update strategy starts.
    *
    * @since 0.1.0
    */
@@ -918,4 +931,35 @@ export interface NextBundleSetEvent {
    * @example '1.0.0'
    */
   bundleId: string | null;
+}
+
+/**
+ * The code of an error that your app can check to handle the error.
+ *
+ * - `BUNDLE_ALREADY_EXISTS`: A bundle with the given identifier already exists on the device.
+ * - `BUNDLE_NOT_FOUND`: No bundle with the given identifier exists on the device.
+ * - `REQUEST_FAILED`: A request to the server failed. For example, the device has no connection,
+ *   the request timed out, the server answered with an error status or the download of a bundle failed.
+ * - `SYNC_IN_PROGRESS`: A sync or a download of the latest bundle is already in progress.
+ *
+ * @since 0.3.0
+ */
+export type ErrorCode =
+  | 'BUNDLE_ALREADY_EXISTS'
+  | 'BUNDLE_NOT_FOUND'
+  | 'REQUEST_FAILED'
+  | 'SYNC_IN_PROGRESS';
+
+/**
+ * The error that a rejected call of the plugin gives.
+ *
+ * @since 0.3.0
+ */
+export interface LiveUpdateError extends Error {
+  /**
+   * The code of the error. Only set if the error has one.
+   *
+   * @since 0.3.0
+   */
+  code?: ErrorCode;
 }
