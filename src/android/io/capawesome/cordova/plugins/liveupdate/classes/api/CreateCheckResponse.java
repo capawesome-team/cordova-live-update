@@ -18,6 +18,9 @@ public class CreateCheckResponse {
     private CreateCheckResponseBundle bundle;
 
     @Nullable
+    private String channelName;
+
+    @Nullable
     private String reason;
 
     @Nullable
@@ -39,6 +42,14 @@ public class CreateCheckResponse {
     @Nullable
     public CreateCheckResponseBundle getBundle() {
         return bundle;
+    }
+
+    /**
+     * @return The name of the channel that the server resolved. A forced channel wins over the requested one.
+     */
+    @Nullable
+    public String getChannelName() {
+        return channelName;
     }
 
     /**
@@ -101,6 +112,7 @@ public class CreateCheckResponse {
         CreateCheckResponse response = new CreateCheckResponse();
         response.result = result;
         response.bundle = bundle;
+        response.channelName = getNonEmptyString(json, "channelName");
         response.reason = result == CheckResult.SKIPPED ? getNonEmptyString(json, "reason") : null;
         return response;
     }

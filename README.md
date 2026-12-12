@@ -996,6 +996,7 @@ Remove all listeners for this plugin.
 | ---------------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
 | **`artifactType`**     | <code>'manifest' \| 'zip'</code>        | The artifact type of the latest bundle. Only set if the bundle is self-hosted.                                                                                                                                                                                  | 0.1.0 |
 | **`bundleId`**         | <code>string \| null</code>             | The unique identifier of the latest bundle. On Capawesome Cloud, this is the ID of the app build artifact. If `null`, no bundle is available.                                                                                                                   | 0.1.0 |
+| **`channel`**          | <code>string</code>                     | The name of the channel that the bundle is actually from. This is the resolved channel after applying any forced channel assignment and may differ from the channel set by the Live Update SDK.                                                                 | 0.3.0 |
 | **`checksum`**         | <code>string</code>                     | The checksum of the latest bundle. Pass it to the `downloadBundle(...)` method to verify the integrity of the bundle. Only set if the bundle is self-hosted and has a checksum.                                                                                 | 0.1.0 |
 | **`customProperties`** | <code>{ [key: string]: string; }</code> | Custom properties that are associated with the latest bundle.                                                                                                                                                                                                   | 0.1.0 |
 | **`downloadUrl`**      | <code>string</code>                     | The URL of the latest bundle to download. Pass this URL to the `downloadBundle(...)` method to download the bundle. Only set if the bundle is self-hosted. To download a bundle that is hosted on Capawesome Cloud, use the `downloadLatestBundle(...)` method. | 0.1.0 |
@@ -1133,9 +1134,10 @@ Remove all listeners for this plugin.
 
 #### SyncResult
 
-| Prop               | Type                        | Description                                                                                                | Since |
-| ------------------ | --------------------------- | ---------------------------------------------------------------------------------------------------------- | ----- |
-| **`nextBundleId`** | <code>string \| null</code> | The identifier of the next bundle to use. If `null`, the app is up-to-date and no new bundle is available. | 0.1.0 |
+| Prop                   | Type                                    | Description                                                                                                                                | Since |
+| ---------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ----- |
+| **`customProperties`** | <code>{ [key: string]: string; }</code> | Custom properties that are associated with the next bundle. Only set if `nextBundleId` is not `null` and the bundle has custom properties. | 0.3.0 |
+| **`nextBundleId`**     | <code>string \| null</code>             | The identifier of the next bundle to use. If `null`, the app is up-to-date and no new bundle is available.                                 | 0.1.0 |
 
 
 #### DownloadBundleProgressEvent

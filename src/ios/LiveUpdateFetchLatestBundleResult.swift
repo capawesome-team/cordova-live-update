@@ -3,6 +3,7 @@ import Foundation
 @objc public class LiveUpdateFetchLatestBundleResult: NSObject, LiveUpdateResult {
     private let artifactType: LiveUpdateArtifactType?
     private let bundleId: String?
+    private let channel: String?
     private let checksum: String?
     private let customProperties: [String: Any]?
     private let downloadUrl: String?
@@ -13,6 +14,7 @@ import Foundation
         let selfHostedBundle = bundle?.url == nil ? nil : bundle
         self.artifactType = selfHostedBundle?.artifactType
         self.bundleId = bundle?.id
+        self.channel = response.channelName
         self.checksum = selfHostedBundle?.checksum
         self.customProperties = bundle?.customProperties
         self.downloadUrl = selfHostedBundle?.url
@@ -27,6 +29,9 @@ import Foundation
             result["artifactType"] = "zip"
         }
         result["bundleId"] = bundleId == nil ? NSNull() : bundleId
+        if let channel = channel {
+            result["channel"] = channel
+        }
         if let checksum = checksum {
             result["checksum"] = checksum
         }

@@ -33,6 +33,11 @@ public class DownloadLatestBundleResult implements Result {
         return bundleId;
     }
 
+    @Nullable
+    public JSONObject getCustomProperties() {
+        return customProperties;
+    }
+
     @NonNull
     public JSONObject toJSObject() throws JSONException {
         JSONObject result = new JSONObject();

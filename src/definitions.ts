@@ -483,6 +483,15 @@ export interface FetchLatestBundleResult {
    */
   bundleId: string | null;
   /**
+   * The name of the channel that the bundle is actually from.
+   *
+   * This is the resolved channel after applying any forced channel assignment
+   * and may differ from the channel set by the Live Update SDK.
+   *
+   * @since 0.3.0
+   */
+  channel?: string;
+  /**
    * The checksum of the latest bundle.
    * Pass it to the `downloadBundle(...)` method to verify the integrity of the bundle.
    *
@@ -826,6 +835,15 @@ export interface SyncOptions {
  * @since 0.1.0
  */
 export interface SyncResult {
+  /**
+   * Custom properties that are associated with the next bundle.
+   *
+   * Only set if `nextBundleId` is not `null` and the bundle has custom properties.
+   *
+   * @since 0.3.0
+   * @example { "key": "value" }
+   */
+  customProperties?: { [key: string]: string };
   /**
    * The identifier of the next bundle to use.
    *

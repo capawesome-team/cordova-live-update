@@ -2,7 +2,7 @@ import Foundation
 
 @objc public class LiveUpdateDownloadLatestBundleResult: NSObject, LiveUpdateResult {
     let bundleId: String?
-    private let customProperties: [String: Any]?
+    let customProperties: [String: Any]?
 
     /// - Parameter bundle: The latest bundle on the device, or `nil` if there is no new bundle.
     init(bundle: LiveUpdateCreateCheckResponse.Bundle?) {
