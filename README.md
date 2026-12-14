@@ -113,7 +113,9 @@ If you are using [Versioned Channels](https://capawesome.io/docs/cloud/live-upda
 </platform>
 ```
 
-Xcode resolves `$(MARKETING_VERSION)` at build time. It is the `version` of your `config.xml`.
+On cordova-ios 8 and later, Xcode resolves `$(MARKETING_VERSION)` at build time. It is the `version` of your `config.xml`.
+
+cordova-ios 7 does not define this value, so the channel would be `production-` without a version. On cordova-ios 7, use [versioned bundles](https://capawesome.io/docs/cloud/live-updates/bundles/#versioned-bundles) instead or upgrade to cordova-ios 8.
 
 #### Privacy manifest
 
