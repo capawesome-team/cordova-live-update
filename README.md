@@ -77,7 +77,7 @@ cordova plugin add @capawesome/cordova-live-update --variable APP_ID=<your-app-i
 
 For a **static** default channel, use the [`DEFAULT_CHANNEL`](#plugin-variables) plugin variable — no native config required.
 
-If you are using [Versioned Channels](https://capawesome.io/cloud/live-updates/guides/best-practices/#versioned-channels), the channel value needs to be interpolated from the build's `versionCode`, which can't be expressed via a plugin variable. Use Cordova's `build-extras.gradle` mechanism instead. In your app's `config.xml`, add:
+If you are using [Versioned Channels](https://capawesome.io/docs/cloud/live-updates/channels/#versioned-channels), the channel value needs to be interpolated from the build's `versionName`, which can't be expressed via a plugin variable. Use Cordova's `build-extras.gradle` mechanism instead. In your app's `config.xml`, add:
 
 ```xml
 <platform name="android">
@@ -90,10 +90,12 @@ Then create `build-extras.gradle` next to `config.xml`:
 ```groovy
 android {
     applicationVariants.all { variant ->
-        variant.resValue "string", "capawesome_live_update_default_channel", "production-${variant.versionCode}"
+        variant.resValue "string", "capawesome_live_update_default_channel", "production-${variant.versionName}"
     }
 }
 ```
+
+The version name is the `version` of your `config.xml`. A channel name may only contain letters, numbers, dots, hyphens and underscores, so use plain version names such as `1.2.3`.
 
 ### iOS
 
@@ -101,17 +103,17 @@ android {
 
 For a **static** default channel, use the [`DEFAULT_CHANNEL`](#plugin-variables) plugin variable — no native config required.
 
-If you are using [Versioned Channels](https://capawesome.io/cloud/live-updates/guides/best-practices/#versioned-channels), use Cordova's `<config-file>` mechanism in your app's `config.xml`:
+If you are using [Versioned Channels](https://capawesome.io/docs/cloud/live-updates/channels/#versioned-channels), use Cordova's `<config-file>` mechanism in your app's `config.xml`:
 
 ```xml
 <platform name="ios">
     <config-file target="*-Info.plist" parent="CapawesomeLiveUpdateDefaultChannel">
-        <string>production-$(CURRENT_PROJECT_VERSION)</string>
+        <string>production-$(MARKETING_VERSION)</string>
     </config-file>
 </platform>
 ```
 
-Xcode resolves `$(CURRENT_PROJECT_VERSION)` at build time.
+Xcode resolves `$(MARKETING_VERSION)` at build time. It is the `version` of your `config.xml`.
 
 #### Privacy manifest
 
@@ -199,7 +201,7 @@ const downloadBundle = async () => {
 
 const downloadLatestBundle = async () => {
   const result = await LiveUpdate.downloadLatestBundle({
-    channel: 'production-5',
+    channel: 'production-1.2.3',
   });
   return result.bundleId;
 };
@@ -275,7 +277,7 @@ const reset = async () => {
 };
 
 const setChannel = async () => {
-  await LiveUpdate.setChannel({ channel: 'production-5' });
+  await LiveUpdate.setChannel({ channel: 'production-1.2.3' });
 };
 
 const setCustomId = async () => {
@@ -288,14 +290,14 @@ const setNextBundle = async () => {
 
 const sync = async () => {
   const result = await LiveUpdate.sync({
-    channel: 'production-5',
+    channel: 'production-1.2.3',
   });
   return result.nextBundleId;
 };
 
 const isNewBundleAvailable = async () => {
   const { bundleId: latestBundleId } = await LiveUpdate.fetchLatestBundle({
-    channel: 'production-5',
+    channel: 'production-1.2.3',
   });
   if (latestBundleId) {
     const { bundleId: currentBundleId } = await LiveUpdate.getCurrentBundle();
