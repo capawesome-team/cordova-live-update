@@ -32,7 +32,7 @@ Stay up to date with the latest news and updates about the Capawesome, Capacitor
 
 | Plugin Version | Cordova Android Version | Cordova iOS Version | Status         |
 | -------------- | ----------------------- | ------------------- | -------------- |
-| 0.1.x          | >=13.0.0                | >=7.0.0             | Active support |
+| 0.3.x          | >=13.0.0                | >=7.0.0             | Active support |
 
 ## WebView Compatibility
 
@@ -168,7 +168,7 @@ These map to Cordova `<preference>` entries in `config.xml`. Set them at install
 ### Example
 
 ```xml
-<plugin name="@capawesome/cordova-live-update" spec="0.1.0">
+<plugin name="@capawesome/cordova-live-update" spec="^0.3.0">
   <variable name="APP_ID" value="6e351b4f-69a7-415e-a057-4567df7ffe94" />
   <variable name="AUTO_UPDATE_STRATEGY" value="background" />
   <variable name="DEFAULT_CHANNEL" value="production" />
