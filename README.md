@@ -65,7 +65,14 @@ It is no longer maintained and is no longer needed: modern Cordova serves the We
 
 ## Installation
 
-Install the plugin by running the following command and follow the platform-specific instructions below:
+You can use our **AI-Assisted Setup** to install the plugin.
+Paste the following prompt into your AI tool:
+
+```
+Install the `@capawesome/cordova-live-update` plugin in this project, following https://capawesome.io/docs/sdks/cordova/live-update.md. If you cannot run commands, read that page and give me the steps to do it myself.
+```
+
+If you prefer **Manual Setup**, install the plugin by running the following command and follow the platform-specific instructions below:
 
 ```bash
 cordova plugin add @capawesome/cordova-live-update --variable APP_ID=<your-app-id>
