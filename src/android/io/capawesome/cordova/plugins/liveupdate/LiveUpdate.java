@@ -58,9 +58,7 @@ import io.capawesome.cordova.plugins.liveupdate.interfaces.Callback;
 import io.capawesome.cordova.plugins.liveupdate.interfaces.CallbackStep;
 import io.capawesome.cordova.plugins.liveupdate.interfaces.DownloadProgressCallback;
 import io.capawesome.cordova.plugins.liveupdate.interfaces.EmptyCallback;
-import io.capawesome.cordova.plugins.liveupdate.interfaces.FileVerifier;
 import io.capawesome.cordova.plugins.liveupdate.interfaces.NonEmptyCallback;
-import io.capawesome.cordova.plugins.liveupdate.interfaces.ResponseBodyHandler;
 import io.capawesome.cordova.plugins.liveupdate.interfaces.Result;
 import java.io.File;
 import java.io.FileInputStream;
@@ -87,7 +85,6 @@ import java.util.concurrent.atomic.AtomicReference;
 import net.lingala.zip4j.ZipFile;
 import net.lingala.zip4j.exception.ZipException;
 import net.lingala.zip4j.model.FileHeader;
-import okhttp3.Call;
 import okhttp3.HttpUrl;
 import okhttp3.Response;
 import okio.Buffer;
@@ -634,22 +631,13 @@ public class LiveUpdate {
      */
     @NonNull
     private NonEmptyCallback<Response> buildDownloadWithUrlTemplateCallback(
-        @NonNull File file,
-        @NonNull FileVerifier verifier,
-        @Nullable DownloadProgressCallback progressCallback,
+        @NonNull CallbackStep verificationStep,
         @NonNull EmptyCallback completionCallback
     ) {
         return new NonEmptyCallback<Response>() {
             @Override
             public void success(@NonNull Response response) {
-                handleDownloadResponse(
-                    response,
-                    body -> {
-                        LiveUpdateHttpClient.writeResponseBodyToFile(body, file, progressCallback);
-                        verifier.verify(file);
-                    },
-                    completionCallback
-                );
+                handleDownloadResponse(response, verificationStep, completionCallback);
             }
 
             @Override
@@ -809,7 +797,7 @@ public class LiveUpdate {
         }
     }
 
-    private Call downloadAndVerifyFile(
+    private void downloadAndVerifyFile(
         @NonNull String url,
         @NonNull File file,
         @Nullable String checksum,
@@ -817,16 +805,16 @@ public class LiveUpdate {
         @Nullable DownloadProgressCallback progressCallback,
         @NonNull EmptyCallback completionCallback
     ) {
-        return httpClient.enqueueWithDeviceId(
+        httpClient.downloadWithDeviceId(
             url,
+            file,
+            progressCallback,
             new NonEmptyCallback<Response>() {
                 @Override
                 public void success(@NonNull Response response) {
                     handleDownloadResponse(
                         response,
-                        body -> {
-                            LiveUpdateHttpClient.writeResponseBodyToFile(body, file, progressCallback);
-
+                        () -> {
                             // Extract checksum/signature from headers
                             String finalChecksum = checksum == null ? LiveUpdateHttpClient.getChecksumFromResponse(response) : checksum;
                             String finalSignature = signature == null ? LiveUpdateHttpClient.getSignatureFromResponse(response) : signature;
@@ -875,7 +863,7 @@ public class LiveUpdate {
         }
     }
 
-    private Call downloadBundleFile(
+    private void downloadBundleFile(
         @NonNull DownloadBundleOptions options,
         @NonNull ManifestItem item,
         @NonNull File destinationDirectory,
@@ -887,18 +875,16 @@ public class LiveUpdate {
         UrlTemplate urlTemplate = options.getUrlTemplate();
         if (urlTemplate == null) {
             String url = buildHrefUrl(options.getUrl(), item.getHref());
-            return downloadAndVerifyFile(url, destinationFile, null, null, progressCallback, completionCallback);
+            downloadAndVerifyFile(url, destinationFile, null, null, progressCallback, completionCallback);
+            return;
         }
         String checksum = item.getChecksum();
         String url = urlTemplate.buildFileUrl(checksum);
-        return httpClient.enqueue(
+        httpClient.download(
             url,
-            buildDownloadWithUrlTemplateCallback(
-                destinationFile,
-                file -> verifyChecksum(file, checksum),
-                progressCallback,
-                completionCallback
-            )
+            destinationFile,
+            progressCallback,
+            buildDownloadWithUrlTemplateCallback(() -> verifyChecksum(destinationFile, checksum), completionCallback)
         );
     }
 
@@ -929,11 +915,10 @@ public class LiveUpdate {
         CountDownLatch latch = new CountDownLatch(filesToDownload.size());
         AtomicReference<Exception> firstError = new AtomicReference<>();
         AtomicBoolean completionHandled = new AtomicBoolean(false);
-        List<Call> activeCalls = new ArrayList<>();
 
         // Start all downloads asynchronously (OkHttp's dispatcher handles parallelization)
         for (ManifestItem item : filesToDownload) {
-            Call call = downloadBundleFile(
+            downloadBundleFile(
                 options,
                 item,
                 destinationDirectory,
@@ -971,17 +956,9 @@ public class LiveUpdate {
 
                     @Override
                     public void error(@NonNull Exception e) {
-                        // Capture first error and cancel all remaining downloads
+                        // Capture first error
                         if (firstError.compareAndSet(null, e)) {
                             Log.e(LiveUpdatePlugin.TAG, "Failed to download file: " + item.getHref(), e);
-                            // Cancel all in-flight downloads (fail-fast)
-                            synchronized (activeCalls) {
-                                for (Call activeCall : activeCalls) {
-                                    if (!activeCall.isCanceled() && !activeCall.isExecuted()) {
-                                        activeCall.cancel();
-                                    }
-                                }
-                            }
                         }
                         latch.countDown();
 
@@ -992,9 +969,6 @@ public class LiveUpdate {
                     }
                 }
             );
-            synchronized (activeCalls) {
-                activeCalls.add(call);
-            }
         }
     }
 
@@ -1070,9 +1044,11 @@ public class LiveUpdate {
             downloadAndVerifyFile(url, manifestFile, null, null, null, callback);
             return;
         }
-        httpClient.enqueue(
+        httpClient.download(
             urlTemplate.buildFileUrl(options.getChecksum()),
-            buildDownloadWithUrlTemplateCallback(manifestFile, file -> verifyFirstFileWithUrlTemplate(file, options), null, callback)
+            manifestFile,
+            null,
+            buildDownloadWithUrlTemplateCallback(() -> verifyFirstFileWithUrlTemplate(manifestFile, options), callback)
         );
     }
 
@@ -1094,14 +1070,11 @@ public class LiveUpdate {
             );
             return;
         }
-        httpClient.enqueueWithoutCompression(
+        httpClient.downloadWithoutCompression(
             urlTemplate.buildFileUrl(options.getChecksum()),
-            buildDownloadWithUrlTemplateCallback(
-                zipFile,
-                file -> verifyFirstFileWithUrlTemplate(file, options),
-                progressCallback,
-                completionCallback
-            )
+            zipFile,
+            progressCallback,
+            buildDownloadWithUrlTemplateCallback(() -> verifyFirstFileWithUrlTemplate(zipFile, options), completionCallback)
         );
     }
 
@@ -1348,12 +1321,12 @@ public class LiveUpdate {
 
     private void handleDownloadResponse(
         @NonNull Response response,
-        @NonNull ResponseBodyHandler bodyHandler,
+        @NonNull CallbackStep verificationStep,
         @NonNull EmptyCallback completionCallback
     ) {
         try {
             if (response.isSuccessful()) {
-                bodyHandler.handle(response.body());
+                verificationStep.run();
                 completionCallback.success();
             } else {
                 String errorMessage = response.body().string();

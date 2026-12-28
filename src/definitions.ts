@@ -270,6 +270,8 @@ export interface LiveUpdatePlugin {
   /**
    * Listen for the download progress of a bundle.
    *
+   * A file is downloaded again from the start, up to two times, after a lost connection or a server error. The progress then goes back.
+   *
    * @since 0.1.0
    */
   addListener(
