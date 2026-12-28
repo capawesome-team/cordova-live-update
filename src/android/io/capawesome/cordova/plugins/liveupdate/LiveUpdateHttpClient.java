@@ -28,9 +28,8 @@ import org.json.JSONObject;
 
 public class LiveUpdateHttpClient {
 
-    private static final long FIRST_RETRY_DELAY_MS = 500;
     private static final MediaType JSON_MEDIA_TYPE = MediaType.get("application/json; charset=utf-8");
-    private static final int RETRY_LIMIT = 2;
+    private static final long[] RETRY_DELAYS_MS = { 1000, 3000 };
     private static final String USER_AGENT = "capawesome-cordova-live-update/" + LiveUpdatePlugin.VERSION + " (android)";
 
     @NonNull
@@ -236,7 +235,7 @@ public class LiveUpdateHttpClient {
 
         @Override
         public void onResponse(@NonNull Call call, @NonNull Response response) {
-            if (retryCount < RETRY_LIMIT && isRetryable(response)) {
+            if (retryCount < RETRY_DELAYS_MS.length && isRetryable(response)) {
                 response.close();
                 retry(call);
                 return;
@@ -258,7 +257,7 @@ public class LiveUpdateHttpClient {
 
         @Override
         public void onFailure(@NonNull Call call, @NonNull IOException e) {
-            if (retryCount < RETRY_LIMIT && isRetryable(e)) {
+            if (retryCount < RETRY_DELAYS_MS.length && isRetryable(e)) {
                 retry(call);
                 return;
             }
@@ -266,7 +265,7 @@ public class LiveUpdateHttpClient {
         }
 
         private void retry(@NonNull Call call) {
-            long delayMs = FIRST_RETRY_DELAY_MS << retryCount;
+            long delayMs = RETRY_DELAYS_MS[retryCount];
             retryCount++;
             new Handler(Looper.getMainLooper()).postDelayed(() -> call.clone().enqueue(this), delayMs);
         }
