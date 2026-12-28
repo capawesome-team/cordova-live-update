@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/capawesome-team/cordova-live-update/compare/v0.3.0...v0.3.1) (2026-12-28)
+
+
+### Features
+
+* download a file again after a lost connection or a server error ([#25](https://github.com/capawesome-team/cordova-live-update/issues/25)) ([1ae89f3](https://github.com/capawesome-team/cordova-live-update/commit/1ae89f36ec297e285c2bdf1fc475e39026a3846f))
+
 ## [0.3.0](https://github.com/capawesome-team/cordova-live-update/compare/v0.2.1...v0.3.0) (2026-12-12)
 
 
