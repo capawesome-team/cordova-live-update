@@ -194,11 +194,7 @@
                      target-dir="src/io/capawesome/cordova/plugins/liveupdate/interfaces"/>
         <source-file src="src/android/io/capawesome/cordova/plugins/liveupdate/interfaces/EmptyCallback.java"
                      target-dir="src/io/capawesome/cordova/plugins/liveupdate/interfaces"/>
-        <source-file src="src/android/io/capawesome/cordova/plugins/liveupdate/interfaces/FileVerifier.java"
-                     target-dir="src/io/capawesome/cordova/plugins/liveupdate/interfaces"/>
         <source-file src="src/android/io/capawesome/cordova/plugins/liveupdate/interfaces/NonEmptyCallback.java"
-                     target-dir="src/io/capawesome/cordova/plugins/liveupdate/interfaces"/>
-        <source-file src="src/android/io/capawesome/cordova/plugins/liveupdate/interfaces/ResponseBodyHandler.java"
                      target-dir="src/io/capawesome/cordova/plugins/liveupdate/interfaces"/>
         <source-file src="src/android/io/capawesome/cordova/plugins/liveupdate/interfaces/Result.java"
                      target-dir="src/io/capawesome/cordova/plugins/liveupdate/interfaces"/>

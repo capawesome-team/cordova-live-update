@@ -926,6 +926,8 @@ addListener(eventName: 'downloadBundleProgress', listenerFunc: DownloadBundlePro
 
 Listen for the download progress of a bundle.
 
+A file is downloaded again from the start, up to two times, after a lost connection or a server error. The progress then goes back.
+
 | Param              | Type                                                                                      |
 | ------------------ | ----------------------------------------------------------------------------------------- |
 | **`eventName`**    | <code>'downloadBundleProgress'</code>                                                     |
