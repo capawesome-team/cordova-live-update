@@ -6,7 +6,8 @@ let package = Package(
     name: "@capawesome/cordova-live-update",
     platforms: [.iOS(.v13)],
     products: [
-        .library(name: "@capawesome/cordova-live-update", targets: ["CapawesomeCordovaLiveUpdate"])
+        // ALWAYS keep this name equal to `PRODUCT_NAME` in `hooks/swift-product-name.js`.
+        .library(name: "CapawesomeCordovaLiveUpdate", targets: ["CapawesomeCordovaLiveUpdate"])
     ],
     dependencies: [
         .package(url: "https://github.com/apache/cordova-ios.git", branch: "master"),
