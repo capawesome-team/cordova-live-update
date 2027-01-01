@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.2](https://github.com/capawesome-team/cordova-live-update/compare/v0.3.1...v0.3.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **ios:** support Xcode 27.3 ([#29](https://github.com/capawesome-team/cordova-live-update/issues/29)) ([41fa852](https://github.com/capawesome-team/cordova-live-update/commit/41fa8520f04677ee2e6c00b80af88a8390df8305))
+
 ## [0.3.1](https://github.com/capawesome-team/cordova-live-update/compare/v0.3.0...v0.3.1) (2026-12-28)
 
 
