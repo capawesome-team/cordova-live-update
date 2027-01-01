@@ -202,6 +202,9 @@
 
     <!-- ===================== iOS ===================== -->
     <platform name="ios" package="swift">
+        <hook type="after_plugin_install" src="hooks/swift-product-name.js"/>
+        <hook type="before_plugin_uninstall" src="hooks/swift-product-name.js"/>
+
         <config-file target="config.xml" parent="/*">
             <feature name="LiveUpdate">
                 <param name="ios-package" value="CapawesomeLiveUpdatePlugin"/>
