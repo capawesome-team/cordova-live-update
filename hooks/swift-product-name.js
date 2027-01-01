@@ -14,8 +14,8 @@ const replaceInFile = (filePath, { from, to }) => {
 };
 
 /**
- * Workaround for `cordova-ios`, which uses the plugin ID as the Swift product name. Since Xcode 27.3, a product name
- * must not contain a slash.
+ * Workaround for https://github.com/apache/cordova-ios/issues/1776. `cordova-ios` uses the plugin ID as the Swift
+ * product name, and Xcode 27.3 does not accept a slash there.
  */
 module.exports = ({ hook, opts }) => {
   const packagePath = path.join(
